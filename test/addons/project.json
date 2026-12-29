@@ -430,7 +430,13 @@
                 "toggle_bitset_memory",
                 "wildcard_observer_memory",
                 "entity_range_memory",
-                "world_memory_collection_time"
+                "world_memory_collection_time",
+                "memory_get_wo_stats_module_in_other_world",
+                "memory_get_wo_stats_module_in_other_world_reused_ids",
+                "memory_get_after_stats_world_fini",
+                "memory_get_2_worlds_w_different_ids",
+                "memory_get_2_worlds_w_conflicting_ids",
+                "world_memory_to_json_2_worlds_w_different_ids"
             ]
         }, {
             "id": "Run",

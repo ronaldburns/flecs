@@ -78548,6 +78548,7 @@ error:
     return result;
 }
 
+#ifdef FLECS_META
 static EcsWorldMemory flecs_world_memory_get(
     const ecs_world_t *world)
 {
@@ -78572,35 +78573,44 @@ static EcsWorldMemory flecs_world_memory_get(
     return value;
 }
 
-#ifdef FLECS_META
+static const EcsStruct* flecs_world_memory_struct_get(
+    const ecs_world_t *world);
+
 static int flecs_world_memory_serialize(
     const ecs_serializer_t *s, 
     const void *ptr)
 {
     (void)ptr; /* Unused, we compute values from world */
     EcsWorldMemory value = flecs_world_memory_get(s->world);
-    
-    /* Use component IDs directly */
-    s->member(s, "entities");
-    s->value(s, ecs_id(ecs_entities_memory_t), &value.entities);
-    s->member(s, "components");
-    s->value(s, ecs_id(ecs_component_memory_t), &value.components);
-    s->member(s, "component_index");
-    s->value(s, ecs_id(ecs_component_index_memory_t), &value.component_index);
-    s->member(s, "queries");
-    s->value(s, ecs_id(ecs_query_memory_t), &value.queries);
-    s->member(s, "tables");
-    s->value(s, ecs_id(ecs_table_memory_t), &value.tables);
-    s->member(s, "table_histogram");
-    s->value(s, ecs_id(ecs_table_histogram_t), &value.table_histogram);
-    s->member(s, "misc");
-    s->value(s, ecs_id(ecs_misc_memory_t), &value.misc);
-    s->member(s, "allocators");
-    s->value(s, ecs_id(ecs_allocator_memory_t), &value.allocators);
-    s->member(s, "collection_time");
-    s->value(s, ecs_id(ecs_f64_t), &value.collection_time);
+    const EcsStruct *st = flecs_world_memory_struct_get(s->world);
+    ecs_member_t *members = ecs_vec_first(&st->members);
+    int32_t i, count = ecs_vec_count(&st->members);
+
+    for (i = 0; i < count; i ++) {
+        ecs_member_t *m = &members[i];
+        s->member(s, m->name);
+        s->value(s, m->type, ECS_OFFSET(&value, m->offset));
+    }
 
     return 0;
+}
+
+static const EcsStruct* flecs_world_memory_struct_get(
+    const ecs_world_t *world)
+{
+    ecs_iter_t it = ecs_each(world, EcsOpaque);
+    while (ecs_each_next(&it)) {
+        const EcsOpaque *types = ecs_field(&it, EcsOpaque, 0);
+        int32_t i;
+        for (i = 0; i < it.count; i ++) {
+            if (types[i].serialize == flecs_world_memory_serialize) {
+                ecs_iter_fini(&it);
+                return ecs_get(world, types[i].as_type, EcsStruct);
+            }
+        }
+    }
+
+    return NULL;
 }
 
 #endif
@@ -78749,22 +78759,13 @@ void flecs_stats_memory_register_reflection(
 #endif
 }
 
+#ifdef FLECS_META
 static ecs_size_t flecs_get_memory_total(
     const ecs_world_t *world,
     const void *ptr,
     ecs_entity_t type)
 {
-    (void)world;
-    (void)ptr;
-    (void)type;
-
-    if (!type) {
-        ecs_warn("import flecs.stats module before calling ecs_memory_get");
-        return 0;
-    }
-
     ecs_size_t result = 0;
-#ifdef FLECS_META
     const EcsTypeSerializer *s = ecs_get(world, type, EcsTypeSerializer);
     ecs_meta_op_t *ops = ecs_vec_first(&s->ops);
     int32_t i, count = ecs_vec_count(&s->ops);
@@ -78779,33 +78780,36 @@ static ecs_size_t flecs_get_memory_total(
             result += *(ecs_size_t*)ECS_OFFSET(ptr, op->offset);
         }
     }
-#else
-    ecs_warn("FLECS_META addon required for ecs_memory_get");
-#endif
 
     return result;
 }
+#endif
 
 ecs_size_t ecs_memory_get(
     const ecs_world_t *world)
 {
-    EcsWorldMemory value = flecs_world_memory_get(world);
-
     ecs_size_t result = 0;
-    result += flecs_get_memory_total(world, &value.entities, 
-        ecs_id(ecs_entities_memory_t));
-    result += flecs_get_memory_total(world, &value.components, 
-        ecs_id(ecs_component_memory_t));
-    result += flecs_get_memory_total(world, &value.component_index, 
-        ecs_id(ecs_component_index_memory_t));
-    result += flecs_get_memory_total(world, &value.queries, 
-        ecs_id(ecs_query_memory_t));
-    result += flecs_get_memory_total(world, &value.tables, 
-        ecs_id(ecs_table_memory_t));
-    result += flecs_get_memory_total(world, &value.misc, 
-        ecs_id(ecs_misc_memory_t));
-    result += flecs_get_memory_total(world, &value.allocators, 
-        ecs_id(ecs_allocator_memory_t));
+#ifdef FLECS_META
+    const EcsStruct *st = flecs_world_memory_struct_get(world);
+    if (!st) {
+        ecs_warn("import flecs.stats module before calling ecs_memory_get");
+        return 0;
+    }
+
+    EcsWorldMemory value = flecs_world_memory_get(world);
+    ecs_member_t *members = ecs_vec_first(&st->members);
+    int32_t i, count = ecs_vec_count(&st->members);
+
+    for (i = 0; i < count; i ++) {
+        ecs_member_t *m = &members[i];
+        result += flecs_get_memory_total(
+            world, ECS_OFFSET(&value, m->offset), m->type);
+    }
+#else
+    (void)world;
+    ecs_warn("FLECS_META addon required for ecs_memory_get");
+#endif
+
     return result;
 }
 

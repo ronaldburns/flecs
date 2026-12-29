@@ -544,3 +544,121 @@ void Memory_world_memory_collection_time(void) {
 
     ecs_fini(world);
 }
+
+void Memory_memory_get_wo_stats_module_in_other_world(void) {
+    ecs_world_t *stats_world = ecs_init();
+    ECS_IMPORT(stats_world, FlecsStats);
+
+    ecs_world_t *world = ecs_init();
+
+    ecs_log_set_level(-4);
+    test_int(ecs_memory_get(world), 0);
+    test_assert(ecs_memory_get(stats_world) > 0);
+
+    ecs_fini(world);
+    ecs_fini(stats_world);
+}
+
+void Memory_memory_get_wo_stats_module_in_other_world_reused_ids(void) {
+    ecs_world_t *stats_world = ecs_init();
+    ECS_IMPORT(stats_world, FlecsStats);
+
+    ecs_world_t *world = ecs_init();
+
+    while (!ecs_is_alive(world, ecs_id(ecs_allocator_memory_t))) {
+        ecs_new(world);
+    }
+
+    ecs_log_set_level(-4);
+    test_int(ecs_memory_get(world), 0);
+    test_assert(ecs_memory_get(stats_world) > 0);
+
+    ecs_fini(world);
+    ecs_fini(stats_world);
+}
+
+void Memory_memory_get_after_stats_world_fini(void) {
+    ecs_world_t *stats_world = ecs_init();
+    ECS_IMPORT(stats_world, FlecsStats);
+
+    ecs_world_t *world = ecs_init();
+
+    ecs_fini(stats_world);
+
+    ecs_log_set_level(-4);
+    test_int(ecs_memory_get(world), 0);
+
+    ecs_fini(world);
+}
+
+void Memory_memory_get_2_worlds_w_different_ids(void) {
+    ecs_world_t *stats_world = ecs_init();
+    ECS_IMPORT(stats_world, FlecsStats);
+
+    ecs_entity_t id = ecs_id(ecs_query_memory_t);
+
+    ecs_world_t *world = ecs_init();
+    ecs_make_alive(world, 100000);
+    ecs_import(world, FlecsStatsImport, "FlecsStats");
+    test_assert(ecs_id(ecs_query_memory_t) != id);
+
+    test_assert(ecs_memory_get(world) > 0);
+    test_assert(ecs_memory_get(stats_world) > 0);
+
+    ecs_fini(world);
+    ecs_fini(stats_world);
+}
+
+void Memory_memory_get_2_worlds_w_conflicting_ids(void) {
+    ecs_world_t *stats_world = ecs_init();
+    ECS_IMPORT(stats_world, FlecsStats);
+
+    ecs_entity_t id = ecs_id(EcsWorldMemory);
+
+    ecs_world_t *world = ecs_init();
+    ecs_make_alive(world, id);
+    ecs_set_name(world, id, "Foo");
+    ecs_make_alive(world, 100000);
+
+    ecs_log_set_level(-4);
+    ecs_import(world, FlecsStatsImport, "FlecsStats");
+    test_assert(ecs_id(EcsWorldMemory) != id);
+
+    test_assert(ecs_memory_get(world) > 0);
+    test_assert(ecs_memory_get(stats_world) > 0);
+
+    EcsWorldMemory value = {0};
+    char *json = ecs_ptr_to_json(stats_world, id, &value);
+    test_assert(json != NULL);
+    test_assert(strstr(json, "\"bytes_toggle_bitsets\":") != NULL);
+    ecs_os_free(json);
+
+    ecs_fini(world);
+    ecs_fini(stats_world);
+}
+
+void Memory_world_memory_to_json_2_worlds_w_different_ids(void) {
+    ecs_world_t *stats_world = ecs_init();
+    ECS_IMPORT(stats_world, FlecsStats);
+
+    ecs_entity_t id = ecs_id(ecs_query_memory_t);
+
+    ecs_world_t *world = ecs_init();
+    ecs_make_alive(world, 100000);
+    ecs_import(world, FlecsStatsImport, "FlecsStats");
+    test_assert(ecs_id(ecs_query_memory_t) != id);
+
+    EcsWorldMemory value = {0};
+    char *json = ecs_ptr_to_json(world, ecs_id(EcsWorldMemory), &value);
+    test_assert(json != NULL);
+    test_assert(strstr(json, "\"bytes_toggle_bitsets\":") != NULL);
+    ecs_os_free(json);
+
+    json = ecs_ptr_to_json(stats_world, ecs_id(EcsWorldMemory), &value);
+    test_assert(json != NULL);
+    test_assert(strstr(json, "\"bytes_toggle_bitsets\":") != NULL);
+    ecs_os_free(json);
+
+    ecs_fini(world);
+    ecs_fini(stats_world);
+}

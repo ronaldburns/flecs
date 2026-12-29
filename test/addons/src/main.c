@@ -401,6 +401,12 @@ void Memory_toggle_bitset_memory(void);
 void Memory_wildcard_observer_memory(void);
 void Memory_entity_range_memory(void);
 void Memory_world_memory_collection_time(void);
+void Memory_memory_get_wo_stats_module_in_other_world(void);
+void Memory_memory_get_wo_stats_module_in_other_world_reused_ids(void);
+void Memory_memory_get_after_stats_world_fini(void);
+void Memory_memory_get_2_worlds_w_different_ids(void);
+void Memory_memory_get_2_worlds_w_conflicting_ids(void);
+void Memory_world_memory_to_json_2_worlds_w_different_ids(void);
 
 // Testsuite 'Run'
 void Run_setup(void);
@@ -2372,6 +2378,30 @@ bake_test_case Memory_testcases[] = {
     {
         "world_memory_collection_time",
         Memory_world_memory_collection_time
+    },
+    {
+        "memory_get_wo_stats_module_in_other_world",
+        Memory_memory_get_wo_stats_module_in_other_world
+    },
+    {
+        "memory_get_wo_stats_module_in_other_world_reused_ids",
+        Memory_memory_get_wo_stats_module_in_other_world_reused_ids
+    },
+    {
+        "memory_get_after_stats_world_fini",
+        Memory_memory_get_after_stats_world_fini
+    },
+    {
+        "memory_get_2_worlds_w_different_ids",
+        Memory_memory_get_2_worlds_w_different_ids
+    },
+    {
+        "memory_get_2_worlds_w_conflicting_ids",
+        Memory_memory_get_2_worlds_w_conflicting_ids
+    },
+    {
+        "world_memory_to_json_2_worlds_w_different_ids",
+        Memory_world_memory_to_json_2_worlds_w_different_ids
     }
 };
 
@@ -4296,7 +4326,7 @@ static bake_test_suite suites[] = {
         "Memory",
         NULL,
         NULL,
-        15,
+        21,
         Memory_testcases
     },
     {
