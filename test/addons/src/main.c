@@ -231,6 +231,7 @@ void SystemMisc_locked_storage_cached_immediate_w_stage_other(void);
 void SystemMisc_locked_storage_mixed_immediate_w_stage_other(void);
 void SystemMisc_init_error_keeps_existing_entity(void);
 void SystemMisc_instantiate_prefab_w_child_system(void);
+void SystemMisc_iter_skip_in_run_w_cached_query(void);
 
 // Testsuite 'SystemPeriodic'
 void SystemPeriodic_1_type_1_component(void);
@@ -1755,6 +1756,10 @@ bake_test_case SystemMisc_testcases[] = {
     {
         "instantiate_prefab_w_child_system",
         SystemMisc_instantiate_prefab_w_child_system
+    },
+    {
+        "iter_skip_in_run_w_cached_query",
+        SystemMisc_iter_skip_in_run_w_cached_query
     }
 };
 
@@ -4219,7 +4224,7 @@ static bake_test_suite suites[] = {
         "SystemMisc",
         NULL,
         NULL,
-        91,
+        92,
         SystemMisc_testcases
     },
     {

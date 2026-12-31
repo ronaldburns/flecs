@@ -931,6 +931,17 @@ static void ecs_chained_iter_fini(
     it->chain_it = NULL;
 }
 
+/* Prevent marking table dirty if chained iterator doesn't return entities. */
+static void flecs_chained_iter_skip(
+    ecs_iter_t *it)
+{
+    while (it->chain_it) {
+        it = it->chain_it;
+    }
+
+    it->flags |= EcsIterSkip;
+}
+
 ecs_iter_t ecs_page_iter(
     const ecs_iter_t *it,
     int32_t offset,
@@ -981,6 +992,7 @@ bool ecs_page_next(
             /* No entities to iterate in current table */
             iter->offset -= count;
             it->count = 0;
+            flecs_chained_iter_skip(chain_it);
             continue;
         }
 
@@ -990,6 +1002,7 @@ bool ecs_page_next(
         if (is_task) {
             if (limit) {
                 if (!iter->remaining) {
+                    flecs_chained_iter_skip(chain_it);
                     goto done;
                 }
                 iter->remaining --;
@@ -1027,6 +1040,7 @@ bool ecs_page_next(
             }
         } else if (limit) {
             /* Limit hit: no more entities left to iterate */
+            flecs_chained_iter_skip(chain_it);
             goto done;
         }
     } while (it->count == 0);
@@ -1106,10 +1120,15 @@ bool ecs_worker_next(
             if (res_index) {
                 // chained iterator was not yet cleaned up
                 // since it returned true from ecs_iter_next, so clean it up here.
+                flecs_chained_iter_skip(chain_it);
                 ecs_iter_fini(chain_it);
                 return false;
             }
             break;
+        }
+
+        if (!per_worker) {
+            flecs_chained_iter_skip(chain_it);
         }
     } while (!per_worker);
 

@@ -2130,6 +2130,10 @@ void ChangeDetection_query_changed_after_count(void);
 void ChangeDetection_staged_query_w_shared_inout_field(void);
 void ChangeDetection_staged_query_w_fixed_inout_field(void);
 void ChangeDetection_staged_query_w_fixed_inout_field_read(void);
+void ChangeDetection_worker_iter_skip(void);
+void ChangeDetection_worker_iter_wo_entities_does_not_change_table(void);
+void ChangeDetection_page_iter_skip(void);
+void ChangeDetection_page_iter_offset_does_not_change_table(void);
 void ChangeDetection_simple_write_query(void);
 void ChangeDetection_change_detection_w_early_out(void);
 void ChangeDetection_change_detection_w_early_out_skip(void);
@@ -11635,6 +11639,22 @@ bake_test_case ChangeDetection_testcases[] = {
         ChangeDetection_staged_query_w_fixed_inout_field_read
     },
     {
+        "worker_iter_skip",
+        ChangeDetection_worker_iter_skip
+    },
+    {
+        "worker_iter_wo_entities_does_not_change_table",
+        ChangeDetection_worker_iter_wo_entities_does_not_change_table
+    },
+    {
+        "page_iter_skip",
+        ChangeDetection_page_iter_skip
+    },
+    {
+        "page_iter_offset_does_not_change_table",
+        ChangeDetection_page_iter_offset_does_not_change_table
+    },
+    {
         "simple_write_query",
         ChangeDetection_simple_write_query
     },
@@ -16284,7 +16304,7 @@ static bake_test_suite suites[] = {
         "ChangeDetection",
         NULL,
         NULL,
-        91,
+        95,
         ChangeDetection_testcases
     },
     {

@@ -2452,3 +2452,45 @@ void SystemMisc_instantiate_prefab_w_child_system(void) {
 
     ecs_fini(world);
 }
+
+static void SkipAll(ecs_iter_t *it) {
+    while (ecs_iter_next(it)) {
+        ecs_iter_skip(it);
+    }
+}
+
+void SystemMisc_iter_skip_in_run_w_cached_query(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ECS_COMPONENT(world, Position);
+
+    ecs_insert(world, ecs_value(Position, {10, 20}));
+
+    ecs_entity_t s = ecs_system(world, {
+        .query.terms = {{ ecs_id(Position), .inout = EcsInOut }},
+        .query.cache_kind = EcsQueryCacheAuto,
+        .run = SkipAll
+    });
+    test_assert(s != 0);
+
+    ecs_query_t *q = ecs_query(world, {
+        .terms = {{ ecs_id(Position), .inout = EcsIn }},
+        .cache_kind = EcsQueryCacheAuto,
+        .flags = EcsQueryDetectChanges
+    });
+    test_assert(q != NULL);
+
+    test_bool(true, ecs_query_changed(q));
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        while (ecs_query_next(&it)) { }
+    }
+    test_bool(false, ecs_query_changed(q));
+
+    ecs_run(world, s, 0, NULL);
+    test_bool(false, ecs_query_changed(q));
+
+    ecs_query_fini(q);
+
+    ecs_fini(world);
+}
