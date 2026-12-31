@@ -28971,8 +28971,6 @@ static void* OpaqueArrayElem_ensure(void *ptr, size_t elem) {
 }
 
 void Eval_inline_array_member_w_opaque_arrays(void) {
-    test_quarantine("24 Dec 2026");
-
     ecs_world_t *world = ecs_init();
 
     ECS_COMPONENT(world, OpaqueArrayElem);
