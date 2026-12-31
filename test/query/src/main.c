@@ -2091,6 +2091,9 @@ void Cached_up_w_child_order_different_from_table(void);
 void Cached_remove_inherited_component_while_iterating(void);
 void Cached_remove_parent_component_while_iterating(void);
 void Cached_up_childof_new_table_after_delete_wildcard_event_observer(void);
+void Cached_up_childof_delete_base_of_parent(void);
+void Cached_up_childof_clear_parent_w_base(void);
+void Cached_up_childof_remove_all_base_of_parent(void);
 
 // Testsuite 'ChangeDetection'
 void ChangeDetection_query_changed_after_new(void);
@@ -11482,6 +11485,18 @@ bake_test_case Cached_testcases[] = {
     {
         "up_childof_new_table_after_delete_wildcard_event_observer",
         Cached_up_childof_new_table_after_delete_wildcard_event_observer
+    },
+    {
+        "up_childof_delete_base_of_parent",
+        Cached_up_childof_delete_base_of_parent
+    },
+    {
+        "up_childof_clear_parent_w_base",
+        Cached_up_childof_clear_parent_w_base
+    },
+    {
+        "up_childof_remove_all_base_of_parent",
+        Cached_up_childof_remove_all_base_of_parent
     }
 };
 
@@ -16277,7 +16292,7 @@ static bake_test_suite suites[] = {
         "Cached",
         NULL,
         NULL,
-        196,
+        199,
         Cached_testcases
     },
     {

@@ -1320,6 +1320,10 @@ void ecs_clear(
             diff.removed_flags |= EcsTableEdgeReparent;
         }
 
+        if (table->flags & EcsTableHasIsA) {
+            diff.removed_flags |= EcsTableHasOnRemove;
+        }
+
         flecs_commit(world, entity, r, &world->store.root, &diff, 0, 0);
     }
 

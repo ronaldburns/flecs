@@ -2152,7 +2152,10 @@
                 "up_w_child_order_different_from_table",
                 "remove_inherited_component_while_iterating",
                 "remove_parent_component_while_iterating",
-                "up_childof_new_table_after_delete_wildcard_event_observer"
+                "up_childof_new_table_after_delete_wildcard_event_observer",
+                "up_childof_delete_base_of_parent",
+                "up_childof_clear_parent_w_base",
+                "up_childof_remove_all_base_of_parent"
             ]
         }, {
             "id": "ChangeDetection",
