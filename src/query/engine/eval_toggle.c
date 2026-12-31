@@ -84,7 +84,9 @@ static bool flecs_query_toggle_for_up(
         if ((it->set_fields & field_bit)) {
             ecs_entity_t src = it->sources[i];
             ecs_assert(src != 0, ECS_INTERNAL_ERROR, NULL);
-            match = ecs_is_enabled_id(it->stage, src, it->ids[i]);
+            ecs_id_t id = it->ids[i];
+            match = ecs_id_is_wildcard(id) || id == ecs_childof(0) ||
+                ecs_is_enabled_id(it->stage, src, id);
         }
 
         if (field_bit & not_fields) {

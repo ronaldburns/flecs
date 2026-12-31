@@ -1013,6 +1013,24 @@ static void flecs_query_mark_last_or_op(
     op_ptr->next = FlecsRuleOrMarker;
 }
 
+/* Can an optional term be evaluated for each parent of a table */
+static bool flecs_query_is_tree_up_option(
+    ecs_query_impl_t *query,
+    ecs_term_t *term,
+    bool src_is_var)
+{
+    if (term->oper != EcsOptional || !src_is_var ||
+        (term->flags_ & EcsTermIsToggle) || term == query->pub.terms)
+    {
+        return false;
+    }
+
+    return flecs_term_is_fixed_id(&query->pub, term) ||
+        term->id == ecs_childof(0) ||
+        (ECS_PAIR_FIRST(term->id) == EcsChildOf &&
+            flecs_term_ref_is_wildcard(&term->second));
+}
+
 static void flecs_query_set_op_kind(
     ecs_query_impl_t *query,
     ecs_query_op_t *op,
@@ -1071,6 +1089,8 @@ static void flecs_query_set_op_kind(
                     !(term->flags_ & EcsTermIsToggle))
                 {
                     op->kind = EcsQueryTreeUpNot;
+                } else if (flecs_query_is_tree_up_option(query, term, src_is_var)) {
+                    op->kind = EcsQueryTreeUpOption;
                 }
             }
         } else if ((term->src.id & trav_flags) == (EcsSelf|EcsUp)) {
@@ -1084,6 +1104,8 @@ static void flecs_query_set_op_kind(
                     !(term->flags_ & EcsTermIsToggle))
                 {
                     op->kind = EcsQueryTreeSelfUpNot;
+                } else if (flecs_query_is_tree_up_option(query, term, src_is_var)) {
+                    op->kind = EcsQueryTreeSelfUpOption;
                 }
             }
         } else if (term->flags_ & (EcsTermMatchAny|EcsTermMatchAnySrc)) {
@@ -1266,6 +1288,12 @@ int flecs_query_compile_term(
         op.kind == EcsQueryTreeSelfUpNot)
     {
         is_not = false;
+    }
+
+    if (op.kind == EcsQueryTreeUpOption ||
+        op.kind == EcsQueryTreeSelfUpOption)
+    {
+        is_optional = false;
     }
 
     /* Save write state at start of term so we can use it to reliably track

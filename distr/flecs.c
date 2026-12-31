@@ -1522,6 +1522,8 @@ typedef enum {
     EcsQueryTreeSelfUpPost, /* Up traversal for ChildOf that filters cached tables w/Parent component. */
     EcsQueryTreeUpNot,      /* Up traversal for ChildOf Not terms that evaluates tables w/Parent component per entity. */
     EcsQueryTreeSelfUpNot,  /* Up traversal for ChildOf Not terms that evaluates tables w/Parent component per entity. */
+    EcsQueryTreeUpOption,   /* Up traversal for ChildOf Optional terms that evaluates tables w/Parent component per entity. */
+    EcsQueryTreeSelfUpOption, /* Up traversal for ChildOf Optional terms that evaluates tables w/Parent component per entity. */
     EcsQueryChildren,       /* Return children for parent, if possible in order */
     EcsQueryChildrenWc,     /* Return children for parents, if possible in order */
     EcsQueryLookup,         /* Lookup relative to variable */
@@ -2708,6 +2710,12 @@ bool flecs_query_tree_up_post(
     bool self);
 
 bool flecs_query_tree_up_not(
+    const ecs_query_op_t *op,
+    bool redo,
+    const ecs_query_run_ctx_t *ctx,
+    bool self);
+
+bool flecs_query_tree_up_option(
     const ecs_query_op_t *op,
     bool redo,
     const ecs_query_run_ctx_t *ctx,
@@ -36896,6 +36904,8 @@ const char* flecs_query_op_str(
     case EcsQueryTreeSelfUpPost: return "treesup_post";
     case EcsQueryTreeUpNot:      return "treeup_not  ";
     case EcsQueryTreeSelfUpNot:  return "treesup_not ";
+    case EcsQueryTreeUpOption:   return "treeup_opt  ";
+    case EcsQueryTreeSelfUpOption: return "treesup_opt ";
     case EcsQueryTreeWith:       return "tree_w      ";
     case EcsQueryChildren:       return "children    ";
     case EcsQueryChildrenWc:     return "children_wc ";
@@ -38269,8 +38279,9 @@ int flecs_term_finalize(
     }
 
     /* If term queries for !(ChildOf, _), translate it to the builtin 
-     * (ChildOf, 0) index which is a cheaper way to find root entities */
-    if (term->oper == EcsNot && (
+     * (ChildOf, 0) index which is a cheaper way to find root entities. This is
+     * not the same when traversing up, as a root can have children. */
+    if (term->oper == EcsNot && !(term->src.id & EcsUp) && (
             (term->id == ecs_pair(EcsChildOf, EcsAny)) ||
             (term->id == ecs_pair(EcsChildOf, EcsWildcard))
         ))
@@ -84539,6 +84550,8 @@ static bool flecs_query_op_has_ctx_fini(
     case EcsQueryTreeSelfUpPost:
     case EcsQueryTreeUpNot:
     case EcsQueryTreeSelfUpNot:
+    case EcsQueryTreeUpOption:
+    case EcsQueryTreeSelfUpOption:
     case EcsQuerySparseUp:
     case EcsQuerySparseSelfUp:
         return true;
@@ -85901,6 +85914,24 @@ static void flecs_query_mark_last_or_op(
     op_ptr->next = FlecsRuleOrMarker;
 }
 
+/* Can an optional term be evaluated for each parent of a table */
+static bool flecs_query_is_tree_up_option(
+    ecs_query_impl_t *query,
+    ecs_term_t *term,
+    bool src_is_var)
+{
+    if (term->oper != EcsOptional || !src_is_var ||
+        (term->flags_ & EcsTermIsToggle) || term == query->pub.terms)
+    {
+        return false;
+    }
+
+    return flecs_term_is_fixed_id(&query->pub, term) ||
+        term->id == ecs_childof(0) ||
+        (ECS_PAIR_FIRST(term->id) == EcsChildOf &&
+            flecs_term_ref_is_wildcard(&term->second));
+}
+
 static void flecs_query_set_op_kind(
     ecs_query_impl_t *query,
     ecs_query_op_t *op,
@@ -85959,6 +85990,8 @@ static void flecs_query_set_op_kind(
                     !(term->flags_ & EcsTermIsToggle))
                 {
                     op->kind = EcsQueryTreeUpNot;
+                } else if (flecs_query_is_tree_up_option(query, term, src_is_var)) {
+                    op->kind = EcsQueryTreeUpOption;
                 }
             }
         } else if ((term->src.id & trav_flags) == (EcsSelf|EcsUp)) {
@@ -85972,6 +86005,8 @@ static void flecs_query_set_op_kind(
                     !(term->flags_ & EcsTermIsToggle))
                 {
                     op->kind = EcsQueryTreeSelfUpNot;
+                } else if (flecs_query_is_tree_up_option(query, term, src_is_var)) {
+                    op->kind = EcsQueryTreeSelfUpOption;
                 }
             }
         } else if (term->flags_ & (EcsTermMatchAny|EcsTermMatchAnySrc)) {
@@ -86154,6 +86189,12 @@ int flecs_query_compile_term(
         op.kind == EcsQueryTreeSelfUpNot)
     {
         is_not = false;
+    }
+
+    if (op.kind == EcsQueryTreeUpOption ||
+        op.kind == EcsQueryTreeSelfUpOption)
+    {
+        is_optional = false;
     }
 
     /* Save write state at start of term so we can use it to reliably track
@@ -88033,6 +88074,8 @@ static bool flecs_query_dispatch(
     case EcsQueryTreeSelfUpPost: return flecs_query_tree_up_post(op, redo, ctx, true);
     case EcsQueryTreeUpNot: return flecs_query_tree_up_not(op, redo, ctx, false);
     case EcsQueryTreeSelfUpNot: return flecs_query_tree_up_not(op, redo, ctx, true);
+    case EcsQueryTreeUpOption: return flecs_query_tree_up_option(op, redo, ctx, false);
+    case EcsQueryTreeSelfUpOption: return flecs_query_tree_up_option(op, redo, ctx, true);
     case EcsQueryChildrenWc: return flecs_query_tree_and_wildcard(op, redo, ctx, true);
     case EcsQueryTreeWith: return flecs_query_tree_with(op, redo, ctx);
     case EcsQueryChildren: return flecs_query_children(op, redo, ctx);
@@ -88326,6 +88369,8 @@ void flecs_query_op_ctx_fini(
     case EcsQueryTreeSelfUpPost:
     case EcsQueryTreeUpNot:
     case EcsQueryTreeSelfUpNot:
+    case EcsQueryTreeUpOption:
+    case EcsQueryTreeSelfUpOption:
     case EcsQuerySparseUp:
     case EcsQuerySparseSelfUp: {
         ecs_query_up_ctx_t *op_ctx = &ctx->is.up;
@@ -90229,7 +90274,9 @@ static bool flecs_query_toggle_for_up(
         if ((it->set_fields & field_bit)) {
             ecs_entity_t src = it->sources[i];
             ecs_assert(src != 0, ECS_INTERNAL_ERROR, NULL);
-            match = ecs_is_enabled_id(it->stage, src, it->ids[i]);
+            ecs_id_t id = it->ids[i];
+            match = ecs_id_is_wildcard(id) || id == ecs_childof(0) ||
+                ecs_is_enabled_id(it->stage, src, id);
         }
 
         if (field_bit & not_fields) {
@@ -91509,6 +91556,16 @@ bool flecs_query_tree_up_pre(
 {
     uint64_t written = ctx->written[ctx->op_index];
     if (flecs_ref_is_written(op, &op->src, EcsQuerySrc, written)) {
+        ecs_table_t *table = flecs_query_get_table(
+            op, &op->src, EcsQuerySrc, ctx);
+        if (table && (table->flags & EcsTableHasParent) &&
+            ECS_PAIR_FIRST(flecs_query_op_get_id(op, ctx)) == EcsChildOf)
+        {
+            /* The parent can be different for each entity in the table, so let
+             * the uncached instruction check for self. */
+            self = false;
+        }
+
         if (self) {
             return flecs_query_self_up(op, redo, ctx);
         } else {
@@ -91600,6 +91657,10 @@ static bool flecs_query_tree_up_rows(
                     flecs_query_tree_up_not_yield(op, ctx);
                 }
             } else {
+                if (yield_not) {
+                    flecs_query_tree_up_not_yield(op, ctx);
+                }
+
                 it->set_fields &= (ecs_termset_t)~field_bit;
             }
 
@@ -91616,6 +91677,20 @@ static bool flecs_query_tree_up_rows(
     ecs_trav_up_t up;
     bool found;
     while (flecs_query_up_parent_next(op, ctx, up_ctx, &up, &found)) {
+        if (ECS_PAIR_FIRST(up_ctx->with) == EcsChildOf &&
+            (op->kind == EcsQueryTreeSelfUpNot ||
+                op->kind == EcsQueryTreeSelfUpOption ||
+                op->kind == EcsQueryTreeSelfUpPost))
+        {
+            /* Parent isn't stored in the table, so check it for each entity */
+            ecs_entity_t tgt = ECS_PAIR_SECOND(up_ctx->with);
+            ecs_entity_t parent = up_ctx->parents[up_ctx->cur].value;
+            if (tgt == EcsWildcard || tgt == (uint32_t)parent) {
+                up = (ecs_trav_up_t){ .id = ecs_childof(parent) };
+                found = true;
+            }
+        }
+
         if (not_oper) {
             if (found) {
                 continue;
@@ -91629,8 +91704,16 @@ static bool flecs_query_tree_up_rows(
         }
 
         if (found && flecs_query_up_set_fields(op, ctx, up_ctx, &up)) {
+            if (!up.src) {
+                flecs_reset_source_set_flag(it, op->field_index);
+            }
+
             it->set_fields |= (ecs_termset_t)field_bit;
         } else {
+            if (yield_not) {
+                flecs_query_tree_up_not_yield(op, ctx);
+            }
+
             it->set_fields &= (ecs_termset_t)~field_bit;
         }
 
@@ -91726,6 +91809,58 @@ bool flecs_query_tree_up_not(
     }
 
     return flecs_query_tree_up_rows(op, redo, ctx, range, true, true);
+}
+
+bool flecs_query_tree_up_option(
+    const ecs_query_op_t *op,
+    bool redo,
+    const ecs_query_run_ctx_t *ctx,
+    bool self)
+{
+    ecs_iter_t *it = ctx->it;
+    ecs_table_range_t range = flecs_query_get_range(
+        op, &op->src, EcsQuerySrc, ctx);
+    if (!range.table) {
+        return false;
+    }
+
+    uint64_t field_bit = 1llu << op->field_index;
+    if (!(range.table->flags & EcsTableHasParent)) {
+        if (redo) {
+            return false;
+        }
+
+        bool result;
+        if (self) {
+            result = flecs_query_self_up_with(op, false, ctx);
+        } else {
+            result = flecs_query_up_with(op, false, ctx);
+        }
+
+        if (result) {
+            it->set_fields |= (ecs_termset_t)field_bit;
+        } else {
+            flecs_query_tree_up_not_yield(op, ctx);
+            it->set_fields &= (ecs_termset_t)~field_bit;
+        }
+
+        return true;
+    }
+
+    /* Table owns the component, no need to look at parents */
+    if (self && !redo &&
+        ECS_PAIR_FIRST(flecs_query_op_get_id(op, ctx)) != EcsChildOf)
+    {
+        it->sources[op->field_index] = 0;
+        flecs_reset_source_set_flag(it, op->field_index);
+        if (flecs_query_with(op, false, ctx)) {
+            flecs_op_ctx(ctx, op, tree_up)->cur = 0;
+            it->set_fields |= (ecs_termset_t)field_bit;
+            return true;
+        }
+    }
+
+    return flecs_query_tree_up_rows(op, redo, ctx, range, false, true);
 }
 
 #endif // FLECS_QUERY_PLANS
@@ -93273,8 +93408,14 @@ static int32_t flecs_trav_type_search(
 {    
     ecs_table_record_t *tr = ecs_table_cache_get(&cr_with->cache, table);
     if (tr) {
-        up->id = type->array[tr->index];
         up->tr = tr;
+        if (tr->index == -1) {
+            /* (ChildOf, 0) is not stored in the table type */
+            up->id = cr_with->id;
+            return 0;
+        }
+
+        up->id = type->array[tr->index];
         return tr->index;
     }
 
@@ -93355,10 +93496,12 @@ static void flecs_trav_table_up_w(
                     ECS_RECORD_TO_ROW(src_record->row));
                 ecs_assert(p != NULL, ECS_INTERNAL_ERROR, NULL);
                 
-                if ((uint32_t)p->value == ECS_PAIR_SECOND(with)) {
+                if ((uint32_t)p->value == ECS_PAIR_SECOND(with) ||
+                    with == ecs_childof(EcsWildcard))
+                {
                     up->src = src;
                     up->tr = NULL;
-                    up->id = cr_with->id;
+                    up->id = ecs_childof(p->value);
                     goto found;
                 }
             }

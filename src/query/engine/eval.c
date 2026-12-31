@@ -1596,6 +1596,8 @@ static bool flecs_query_dispatch(
     case EcsQueryTreeSelfUpPost: return flecs_query_tree_up_post(op, redo, ctx, true);
     case EcsQueryTreeUpNot: return flecs_query_tree_up_not(op, redo, ctx, false);
     case EcsQueryTreeSelfUpNot: return flecs_query_tree_up_not(op, redo, ctx, true);
+    case EcsQueryTreeUpOption: return flecs_query_tree_up_option(op, redo, ctx, false);
+    case EcsQueryTreeSelfUpOption: return flecs_query_tree_up_option(op, redo, ctx, true);
     case EcsQueryChildrenWc: return flecs_query_tree_and_wildcard(op, redo, ctx, true);
     case EcsQueryTreeWith: return flecs_query_tree_with(op, redo, ctx);
     case EcsQueryChildren: return flecs_query_children(op, redo, ctx);

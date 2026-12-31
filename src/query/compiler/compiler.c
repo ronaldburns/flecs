@@ -1087,6 +1087,8 @@ static bool flecs_query_op_has_ctx_fini(
     case EcsQueryTreeSelfUpPost:
     case EcsQueryTreeUpNot:
     case EcsQueryTreeSelfUpNot:
+    case EcsQueryTreeUpOption:
+    case EcsQueryTreeSelfUpOption:
     case EcsQuerySparseUp:
     case EcsQuerySparseSelfUp:
         return true;

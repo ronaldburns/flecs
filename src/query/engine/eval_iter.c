@@ -219,6 +219,8 @@ void flecs_query_op_ctx_fini(
     case EcsQueryTreeSelfUpPost:
     case EcsQueryTreeUpNot:
     case EcsQueryTreeSelfUpNot:
+    case EcsQueryTreeUpOption:
+    case EcsQueryTreeSelfUpOption:
     case EcsQuerySparseUp:
     case EcsQuerySparseSelfUp: {
         ecs_query_up_ctx_t *op_ctx = &ctx->is.up;

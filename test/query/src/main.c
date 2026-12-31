@@ -1699,6 +1699,7 @@ void Traversal_this_written_self_up_childof_inherited(void);
 void Traversal_this_written_up_childof_inherited(void);
 void Traversal_this_written_self_up_childof_inherited_override(void);
 void Traversal_this_written_up_childof_inherited_override(void);
+void Traversal_this_written_up_not_childof_wildcard(void);
 void Traversal_var_self_up_childof_inherited(void);
 void Traversal_var_up_childof_inherited(void);
 void Traversal_var_written_self_up_childof_inherited(void);
@@ -1902,6 +1903,7 @@ void Cached_simple_query_2_existing_tables(void);
 void Cached_simple_query_new_table(void);
 void Cached_simple_query_2_new_tables(void);
 void Cached_simple_query_existing_and_new_table(void);
+void Cached_self_up_optional_childof_w_parent_component(void);
 void Cached_wildcard_query_existing_table(void);
 void Cached_wildcard_query_new_table(void);
 void Cached_wildcard_query_existing_table_2_results_p_table(void);
@@ -2805,6 +2807,8 @@ void NonFragmentingChildOf_this_src_childof_tag_w_parent_single_child_at_offset(
 void NonFragmentingChildOf_this_src_childof_tag_w_parent_single_child_after_range(void);
 void NonFragmentingChildOf_this_src_childof_tag_w_parent_n_children_after_toggle_range(void);
 void NonFragmentingChildOf_this_src_childof_tag_w_parent_1_child_after_set_range(void);
+void NonFragmentingChildOf_this_written_up_optional_childof_0_w_toggle(void);
+void NonFragmentingChildOf_this_written_self_up_optional_w_owned(void);
 void NonFragmentingChildOf_this_src_childof_tag_w_parent_n_children_after_set_range(void);
 void NonFragmentingChildOf_this_src_childof_tag_w_parent_n_children_after_set_range_2(void);
 void NonFragmentingChildOf_this_src_childof_tag_w_parent_n_children_after_set_range_3(void);
@@ -3092,6 +3096,8 @@ void NonFragmentingChildOf_add_children_while_iterating_parent_wildcard(void);
 void NonFragmentingChildOf_add_children_while_iterating_parent_filtered(void);
 void NonFragmentingChildOf_childof_pair_and_childof_wildcard_other_parent(void);
 void NonFragmentingChildOf_this_written_up_childof_wildcard(void);
+void NonFragmentingChildOf_this_written_self_up_not_childof(void);
+void NonFragmentingChildOf_this_written_up_not_childof_wildcard(void);
 void NonFragmentingChildOf_this_self_up_childof_wildcard(void);
 void NonFragmentingChildOf_this_written_childof_wildcard_after_childof_pair(void);
 void NonFragmentingChildOf_this_written_childof_wildcard_after_delete_childof_pair(void);
@@ -9926,6 +9932,10 @@ bake_test_case Traversal_testcases[] = {
         Traversal_this_written_up_childof_inherited_override
     },
     {
+        "this_written_up_not_childof_wildcard",
+        Traversal_this_written_up_not_childof_wildcard
+    },
+    {
         "var_self_up_childof_inherited",
         Traversal_var_self_up_childof_inherited
     },
@@ -10726,6 +10736,10 @@ bake_test_case Cached_testcases[] = {
     {
         "simple_query_existing_and_new_table",
         Cached_simple_query_existing_and_new_table
+    },
+    {
+        "self_up_optional_childof_w_parent_component",
+        Cached_self_up_optional_childof_w_parent_component
     },
     {
         "wildcard_query_existing_table",
@@ -14285,6 +14299,14 @@ bake_test_case NonFragmentingChildOf_testcases[] = {
         NonFragmentingChildOf_this_src_childof_tag_w_parent_1_child_after_set_range
     },
     {
+        "this_written_up_optional_childof_0_w_toggle",
+        NonFragmentingChildOf_this_written_up_optional_childof_0_w_toggle
+    },
+    {
+        "this_written_self_up_optional_w_owned",
+        NonFragmentingChildOf_this_written_self_up_optional_w_owned
+    },
+    {
         "this_src_childof_tag_w_parent_n_children_after_set_range",
         NonFragmentingChildOf_this_src_childof_tag_w_parent_n_children_after_set_range
     },
@@ -15433,6 +15455,14 @@ bake_test_case NonFragmentingChildOf_testcases[] = {
         NonFragmentingChildOf_this_written_up_childof_wildcard
     },
     {
+        "this_written_self_up_not_childof",
+        NonFragmentingChildOf_this_written_self_up_not_childof
+    },
+    {
+        "this_written_up_not_childof_wildcard",
+        NonFragmentingChildOf_this_written_up_not_childof_wildcard
+    },
+    {
         "this_self_up_childof_wildcard",
         NonFragmentingChildOf_this_self_up_childof_wildcard
     },
@@ -16261,7 +16291,7 @@ static bake_test_suite suites[] = {
         "Traversal",
         Traversal_setup,
         NULL,
-        197,
+        198,
         Traversal_testcases,
         1,
         Traversal_params
@@ -16277,7 +16307,7 @@ static bake_test_suite suites[] = {
         "Cached",
         NULL,
         NULL,
-        196,
+        197,
         Cached_testcases
     },
     {
@@ -16334,7 +16364,7 @@ static bake_test_suite suites[] = {
         "NonFragmentingChildOf",
         NonFragmentingChildOf_setup,
         NULL,
-        393,
+        397,
         NonFragmentingChildOf_testcases,
         1,
         NonFragmentingChildOf_params

@@ -754,6 +754,16 @@ bool flecs_query_tree_up_pre(
 {
     uint64_t written = ctx->written[ctx->op_index];
     if (flecs_ref_is_written(op, &op->src, EcsQuerySrc, written)) {
+        ecs_table_t *table = flecs_query_get_table(
+            op, &op->src, EcsQuerySrc, ctx);
+        if (table && (table->flags & EcsTableHasParent) &&
+            ECS_PAIR_FIRST(flecs_query_op_get_id(op, ctx)) == EcsChildOf)
+        {
+            /* The parent can be different for each entity in the table, so let
+             * the uncached instruction check for self. */
+            self = false;
+        }
+
         if (self) {
             return flecs_query_self_up(op, redo, ctx);
         } else {
@@ -845,6 +855,10 @@ static bool flecs_query_tree_up_rows(
                     flecs_query_tree_up_not_yield(op, ctx);
                 }
             } else {
+                if (yield_not) {
+                    flecs_query_tree_up_not_yield(op, ctx);
+                }
+
                 it->set_fields &= (ecs_termset_t)~field_bit;
             }
 
@@ -861,6 +875,20 @@ static bool flecs_query_tree_up_rows(
     ecs_trav_up_t up;
     bool found;
     while (flecs_query_up_parent_next(op, ctx, up_ctx, &up, &found)) {
+        if (ECS_PAIR_FIRST(up_ctx->with) == EcsChildOf &&
+            (op->kind == EcsQueryTreeSelfUpNot ||
+                op->kind == EcsQueryTreeSelfUpOption ||
+                op->kind == EcsQueryTreeSelfUpPost))
+        {
+            /* Parent isn't stored in the table, so check it for each entity */
+            ecs_entity_t tgt = ECS_PAIR_SECOND(up_ctx->with);
+            ecs_entity_t parent = up_ctx->parents[up_ctx->cur].value;
+            if (tgt == EcsWildcard || tgt == (uint32_t)parent) {
+                up = (ecs_trav_up_t){ .id = ecs_childof(parent) };
+                found = true;
+            }
+        }
+
         if (not_oper) {
             if (found) {
                 continue;
@@ -874,8 +902,16 @@ static bool flecs_query_tree_up_rows(
         }
 
         if (found && flecs_query_up_set_fields(op, ctx, up_ctx, &up)) {
+            if (!up.src) {
+                flecs_reset_source_set_flag(it, op->field_index);
+            }
+
             it->set_fields |= (ecs_termset_t)field_bit;
         } else {
+            if (yield_not) {
+                flecs_query_tree_up_not_yield(op, ctx);
+            }
+
             it->set_fields &= (ecs_termset_t)~field_bit;
         }
 
@@ -971,6 +1007,58 @@ bool flecs_query_tree_up_not(
     }
 
     return flecs_query_tree_up_rows(op, redo, ctx, range, true, true);
+}
+
+bool flecs_query_tree_up_option(
+    const ecs_query_op_t *op,
+    bool redo,
+    const ecs_query_run_ctx_t *ctx,
+    bool self)
+{
+    ecs_iter_t *it = ctx->it;
+    ecs_table_range_t range = flecs_query_get_range(
+        op, &op->src, EcsQuerySrc, ctx);
+    if (!range.table) {
+        return false;
+    }
+
+    uint64_t field_bit = 1llu << op->field_index;
+    if (!(range.table->flags & EcsTableHasParent)) {
+        if (redo) {
+            return false;
+        }
+
+        bool result;
+        if (self) {
+            result = flecs_query_self_up_with(op, false, ctx);
+        } else {
+            result = flecs_query_up_with(op, false, ctx);
+        }
+
+        if (result) {
+            it->set_fields |= (ecs_termset_t)field_bit;
+        } else {
+            flecs_query_tree_up_not_yield(op, ctx);
+            it->set_fields &= (ecs_termset_t)~field_bit;
+        }
+
+        return true;
+    }
+
+    /* Table owns the component, no need to look at parents */
+    if (self && !redo &&
+        ECS_PAIR_FIRST(flecs_query_op_get_id(op, ctx)) != EcsChildOf)
+    {
+        it->sources[op->field_index] = 0;
+        flecs_reset_source_set_flag(it, op->field_index);
+        if (flecs_query_with(op, false, ctx)) {
+            flecs_op_ctx(ctx, op, tree_up)->cur = 0;
+            it->set_fields |= (ecs_termset_t)field_bit;
+            return true;
+        }
+    }
+
+    return flecs_query_tree_up_rows(op, redo, ctx, range, false, true);
 }
 
 #endif // FLECS_QUERY_PLANS

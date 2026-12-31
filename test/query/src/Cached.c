@@ -163,6 +163,49 @@ void Cached_simple_query_existing_and_new_table(void) {
     ecs_fini(world);
 }
 
+void Cached_self_up_optional_childof_w_parent_component(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ECS_TAG(world, Foo);
+
+    ecs_entity_t root = ecs_new(world);
+    ecs_entity_t parent = ecs_insert(world, ecs_value(EcsParent, {root}));
+    ecs_entity_t c1 = ecs_insert(world, ecs_value(EcsParent, {root}));
+    ecs_add(world, c1, Foo);
+    ecs_entity_t c2 = ecs_insert(world, ecs_value(EcsParent, {parent}));
+    ecs_add(world, c2, Foo);
+
+    ecs_query_t *q = ecs_query(world, {
+        .terms = {
+            { Foo },
+            { ecs_childof(root), .src.id = EcsSelf|EcsUp, .trav = EcsChildOf, .oper = EcsOptional }
+        },
+        .cache_kind = EcsQueryCacheAuto
+    });
+    test_assert(q != NULL);
+
+    ecs_iter_t it = ecs_query_iter(world, q);
+    test_bool(true, ecs_query_next(&it));
+    test_int(1, it.count);
+    test_uint(c1, it.entities[0]);
+    test_bool(true, ecs_field_is_set(&it, 1));
+    test_uint(0, ecs_field_src(&it, 1));
+    test_uint(ecs_childof(root), ecs_field_id(&it, 1));
+
+    test_bool(true, ecs_query_next(&it));
+    test_int(1, it.count);
+    test_uint(c2, it.entities[0]);
+    test_bool(true, ecs_field_is_set(&it, 1));
+    test_uint(parent, ecs_field_src(&it, 1));
+    test_uint(ecs_childof(root), ecs_field_id(&it, 1));
+
+    test_bool(false, ecs_query_next(&it));
+
+    ecs_query_fini(q);
+
+    ecs_fini(world);
+}
+
 void Cached_wildcard_query_existing_table(void) {
     ecs_world_t *world = ecs_mini();
 

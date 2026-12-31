@@ -3537,6 +3537,92 @@ void NonFragmentingChildOf_this_src_childof_tag_w_parent_1_child_after_set_range
     ecs_fini(world);
 }
 
+void NonFragmentingChildOf_this_written_up_optional_childof_0_w_toggle(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ECS_COMPONENT(world, Position);
+    ecs_add_id(world, ecs_id(Position), EcsCanToggle);
+
+    ecs_entity_t root = ecs_new(world);
+    ecs_entity_t c = ecs_insert(world, ecs_value(EcsParent, {root}));
+    ecs_set(world, c, Position, {1, 2});
+
+    ecs_query_t *q = ecs_query(world, {
+        .terms = {
+            { ecs_id(Position) },
+            { .first.id = EcsChildOf, .second.id = EcsIsEntity, .src.id = EcsUp, .trav = EcsChildOf, .oper = EcsOptional }
+        },
+        .cache_kind = cache_kind
+    });
+    test_assert(q != NULL);
+
+    ecs_iter_t it = ecs_query_iter(world, q);
+    test_bool(true, ecs_query_next(&it));
+    test_int(1, it.count);
+    test_uint(c, it.entities[0]);
+    test_bool(true, ecs_field_is_set(&it, 1));
+    test_uint(root, ecs_field_src(&it, 1));
+    test_bool(false, ecs_query_next(&it));
+
+    ecs_query_fini(q);
+
+    ecs_fini(world);
+}
+
+void NonFragmentingChildOf_this_written_self_up_optional_w_owned(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ECS_TAG(world, Foo);
+    ECS_COMPONENT(world, Position);
+
+    ecs_entity_t root = ecs_insert(world, ecs_value(Position, {1, 2}));
+    ecs_entity_t c1 = ecs_insert(world, ecs_value(EcsParent, {root}));
+    ecs_add(world, c1, Foo);
+    ecs_entity_t c2 = ecs_insert(world, ecs_value(EcsParent, {root}));
+    ecs_add(world, c2, Foo);
+    ecs_set(world, c2, Position, {3, 4});
+
+    ecs_query_t *q = ecs_query(world, {
+        .terms = {
+            { Foo },
+            { ecs_id(Position), .src.id = EcsSelf|EcsUp, .trav = EcsChildOf, .oper = EcsOptional }
+        },
+        .cache_kind = cache_kind
+    });
+    test_assert(q != NULL);
+
+    ecs_iter_t it = ecs_query_iter(world, q);
+    test_bool(true, ecs_query_next(&it));
+    test_int(1, it.count);
+    test_uint(c1, it.entities[0]);
+    test_bool(true, ecs_field_is_set(&it, 1));
+    test_uint(root, ecs_field_src(&it, 1));
+    {
+        const Position *p = ecs_field(&it, Position, 1);
+        test_assert(p != NULL);
+        test_int(p->x, 1);
+        test_int(p->y, 2);
+    }
+
+    test_bool(true, ecs_query_next(&it));
+    test_int(1, it.count);
+    test_uint(c2, it.entities[0]);
+    test_bool(true, ecs_field_is_set(&it, 1));
+    test_uint(0, ecs_field_src(&it, 1));
+    {
+        const Position *p = ecs_field(&it, Position, 1);
+        test_assert(p != NULL);
+        test_int(p->x, 3);
+        test_int(p->y, 4);
+    }
+
+    test_bool(false, ecs_query_next(&it));
+
+    ecs_query_fini(q);
+
+    ecs_fini(world);
+}
+
 void NonFragmentingChildOf_this_src_childof_tag_w_parent_n_children_after_set_range(void) {
     ecs_world_t *world = ecs_mini();
 
@@ -25480,6 +25566,69 @@ void NonFragmentingChildOf_this_written_up_childof_wildcard(void) {
     test_uint(child, it.entities[0]);
     test_uint(parent, ecs_field_src(&it, 1));
     test_uint(ecs_childof(root), ecs_field_id(&it, 1));
+    test_bool(false, ecs_query_next(&it));
+
+    ecs_query_fini(q);
+
+    ecs_fini(world);
+}
+
+void NonFragmentingChildOf_this_written_self_up_not_childof(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ECS_TAG(world, Foo);
+
+    ecs_entity_t p1 = ecs_new(world);
+    ecs_entity_t p2 = ecs_new(world);
+    ecs_entity_t c1 = ecs_insert(world, ecs_value(EcsParent, {p1}));
+    ecs_add(world, c1, Foo);
+    ecs_entity_t c2 = ecs_insert(world, ecs_value(EcsParent, {p2}));
+    ecs_add(world, c2, Foo);
+
+    ecs_query_t *q = ecs_query(world, {
+        .terms = {
+            { Foo },
+            { ecs_childof(p1), .src.id = EcsSelf|EcsUp, .trav = EcsChildOf, .oper = EcsNot }
+        },
+        .cache_kind = cache_kind
+    });
+    test_assert(q != NULL);
+
+    ecs_iter_t it = ecs_query_iter(world, q);
+    test_bool(true, ecs_query_next(&it));
+    test_int(1, it.count);
+    test_uint(c2, it.entities[0]);
+    test_bool(false, ecs_query_next(&it));
+
+    ecs_query_fini(q);
+
+    ecs_fini(world);
+}
+
+void NonFragmentingChildOf_this_written_up_not_childof_wildcard(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ECS_TAG(world, Foo);
+
+    ecs_entity_t root = ecs_new(world);
+    ecs_entity_t parent = ecs_insert(world, ecs_value(EcsParent, {root}));
+    ecs_add(world, parent, Foo);
+    ecs_entity_t child = ecs_insert(world, ecs_value(EcsParent, {parent}));
+    ecs_add(world, child, Foo);
+
+    ecs_query_t *q = ecs_query(world, {
+        .terms = {
+            { Foo },
+            { ecs_childof(EcsWildcard), .src.id = EcsUp, .oper = EcsNot }
+        },
+        .cache_kind = cache_kind
+    });
+    test_assert(q != NULL);
+
+    ecs_iter_t it = ecs_query_iter(world, q);
+    test_bool(true, ecs_query_next(&it));
+    test_int(1, it.count);
+    test_uint(parent, it.entities[0]);
     test_bool(false, ecs_query_next(&it));
 
     ecs_query_fini(q);

@@ -29,8 +29,14 @@ static int32_t flecs_trav_type_search(
 {    
     ecs_table_record_t *tr = ecs_table_cache_get(&cr_with->cache, table);
     if (tr) {
-        up->id = type->array[tr->index];
         up->tr = tr;
+        if (tr->index == -1) {
+            /* (ChildOf, 0) is not stored in the table type */
+            up->id = cr_with->id;
+            return 0;
+        }
+
+        up->id = type->array[tr->index];
         return tr->index;
     }
 
@@ -111,10 +117,12 @@ static void flecs_trav_table_up_w(
                     ECS_RECORD_TO_ROW(src_record->row));
                 ecs_assert(p != NULL, ECS_INTERNAL_ERROR, NULL);
                 
-                if ((uint32_t)p->value == ECS_PAIR_SECOND(with)) {
+                if ((uint32_t)p->value == ECS_PAIR_SECOND(with) ||
+                    with == ecs_childof(EcsWildcard))
+                {
                     up->src = src;
                     up->tr = NULL;
-                    up->id = cr_with->id;
+                    up->id = ecs_childof(p->value);
                     goto found;
                 }
             }

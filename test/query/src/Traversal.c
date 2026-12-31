@@ -3293,6 +3293,37 @@ void Traversal_this_written_up_childof_inherited_override(void) {
     ecs_fini(world);
 }
 
+void Traversal_this_written_up_not_childof_wildcard(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ECS_TAG(world, Foo);
+
+    ecs_entity_t root = ecs_new(world);
+    ecs_entity_t parent = ecs_new_w_pair(world, EcsChildOf, root);
+    ecs_add(world, parent, Foo);
+    ecs_entity_t child = ecs_new_w_pair(world, EcsChildOf, parent);
+    ecs_add(world, child, Foo);
+
+    ecs_query_t *q = ecs_query(world, {
+        .terms = {
+            { Foo },
+            { ecs_childof(EcsWildcard), .src.id = EcsUp, .oper = EcsNot }
+        },
+        .cache_kind = cache_kind
+    });
+    test_assert(q != NULL);
+
+    ecs_iter_t it = ecs_query_iter(world, q);
+    test_bool(true, ecs_query_next(&it));
+    test_int(1, it.count);
+    test_uint(parent, it.entities[0]);
+    test_bool(false, ecs_query_next(&it));
+
+    ecs_query_fini(q);
+
+    ecs_fini(world);
+}
+
 void Traversal_var_self_up_childof_inherited(void) {
     ecs_world_t *world = ecs_mini();
 
