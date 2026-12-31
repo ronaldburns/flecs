@@ -5043,3 +5043,294 @@ void ComponentInheritance_non_sparse_base_sparse_derived(void) {
     ecs_query_fini(r);
     ecs_fini(world);
 }
+
+void ComponentInheritance_up_traversal_add_remove_derived_for_base(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ecs_entity_t Unit = ecs_entity(world, { .name = "Unit" });
+    ecs_add_id(world, Unit, EcsInheritable);
+    ecs_add_pair(world, Unit, EcsOnInstantiate, EcsInherit);
+    ecs_entity_t Warrior = ecs_entity(world, { .name = "Warrior" });
+    ecs_add_pair(world, Warrior, EcsOnInstantiate, EcsInherit);
+    ecs_add_pair(world, Warrior, EcsIsA, Unit);
+
+    ecs_entity_t base = ecs_new(world);
+    ecs_entity_t inst = ecs_new_w_pair(world, EcsIsA, base);
+
+    ecs_query_t *q = ecs_query(world, {
+        .cache_kind = cache_kind,
+        .terms[0] = { .id = Unit, .src.id = EcsSelf|EcsUp, .trav = EcsIsA }
+    });
+    test_assert(q != NULL);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_add_id(world, base, Warrior);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_int(1, it.count);
+        test_uint(base, it.entities[0]);
+        test_bool(true, ecs_query_next(&it));
+        test_int(1, it.count);
+        test_uint(inst, it.entities[0]);
+        test_uint(Warrior, ecs_field_id(&it, 0));
+        test_uint(base, ecs_field_src(&it, 0));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_remove_id(world, base, Warrior);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_query_fini(q);
+    ecs_fini(world);
+}
+
+void ComponentInheritance_up_traversal_change_derived_for_base(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ecs_entity_t Unit = ecs_entity(world, { .name = "Unit" });
+    ecs_add_id(world, Unit, EcsInheritable);
+    ecs_add_pair(world, Unit, EcsOnInstantiate, EcsInherit);
+    ecs_entity_t Warrior = ecs_entity(world, { .name = "Warrior" });
+    ecs_add_pair(world, Warrior, EcsOnInstantiate, EcsInherit);
+    ecs_add_pair(world, Warrior, EcsIsA, Unit);
+    ecs_entity_t Wizard = ecs_entity(world, { .name = "Wizard" });
+    ecs_add_pair(world, Wizard, EcsOnInstantiate, EcsInherit);
+    ecs_add_pair(world, Wizard, EcsIsA, Unit);
+
+    ecs_entity_t base = ecs_new(world);
+    ecs_entity_t inst = ecs_new_w_pair(world, EcsIsA, base);
+    ecs_add_id(world, base, Warrior);
+
+    ecs_query_t *q = ecs_query(world, {
+        .cache_kind = cache_kind,
+        .terms[0] = { .id = Unit, .src.id = EcsUp, .trav = EcsIsA }
+    });
+    test_assert(q != NULL);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_int(1, it.count);
+        test_uint(inst, it.entities[0]);
+        test_uint(Warrior, ecs_field_id(&it, 0));
+        test_uint(base, ecs_field_src(&it, 0));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_add_id(world, base, Wizard);
+    ecs_remove_id(world, base, Warrior);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_int(1, it.count);
+        test_uint(inst, it.entities[0]);
+        test_uint(Wizard, ecs_field_id(&it, 0));
+        test_uint(base, ecs_field_src(&it, 0));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_query_fini(q);
+    ecs_fini(world);
+}
+
+void ComponentInheritance_up_traversal_add_remove_derived_for_parent(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ecs_entity_t Unit = ecs_entity(world, { .name = "Unit" });
+    ecs_add_id(world, Unit, EcsInheritable);
+    ecs_add_pair(world, Unit, EcsOnInstantiate, EcsInherit);
+    ecs_entity_t Warrior = ecs_entity(world, { .name = "Warrior" });
+    ecs_add_pair(world, Warrior, EcsOnInstantiate, EcsInherit);
+    ecs_add_pair(world, Warrior, EcsIsA, Unit);
+
+    ecs_entity_t parent = ecs_new(world);
+    ecs_entity_t child = ecs_new_w_pair(world, EcsChildOf, parent);
+
+    ecs_query_t *q = ecs_query(world, {
+        .cache_kind = cache_kind,
+        .terms[0] = { .id = Unit, .src.id = EcsUp, .trav = EcsChildOf }
+    });
+    test_assert(q != NULL);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_add_id(world, parent, Warrior);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_int(1, it.count);
+        test_uint(child, it.entities[0]);
+        test_uint(Warrior, ecs_field_id(&it, 0));
+        test_uint(parent, ecs_field_src(&it, 0));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_remove_id(world, parent, Warrior);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_query_fini(q);
+    ecs_fini(world);
+}
+
+void ComponentInheritance_up_traversal_add_remove_base_w_derived_for_parent(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ecs_entity_t Unit = ecs_entity(world, { .name = "Unit" });
+    ecs_add_id(world, Unit, EcsInheritable);
+    ecs_add_pair(world, Unit, EcsOnInstantiate, EcsInherit);
+    ecs_entity_t Warrior = ecs_entity(world, { .name = "Warrior" });
+    ecs_add_pair(world, Warrior, EcsOnInstantiate, EcsInherit);
+    ecs_add_pair(world, Warrior, EcsIsA, Unit);
+
+    ecs_entity_t base = ecs_new_w_id(world, Warrior);
+    ecs_entity_t parent = ecs_new(world);
+    ecs_entity_t child = ecs_new_w_pair(world, EcsChildOf, parent);
+
+    ecs_query_t *q = ecs_query(world, {
+        .cache_kind = cache_kind,
+        .terms[0] = { .id = Unit, .src.id = EcsUp, .trav = EcsChildOf }
+    });
+    test_assert(q != NULL);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_add_pair(world, parent, EcsIsA, base);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_int(1, it.count);
+        test_uint(child, it.entities[0]);
+        test_uint(Warrior, ecs_field_id(&it, 0));
+        test_uint(base, ecs_field_src(&it, 0));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_remove_pair(world, parent, EcsIsA, base);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_query_fini(q);
+    ecs_fini(world);
+}
+
+void ComponentInheritance_up_traversal_add_derived_created_after_query(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ecs_entity_t Unit = ecs_entity(world, { .name = "Unit" });
+    ecs_add_id(world, Unit, EcsInheritable);
+    ecs_add_pair(world, Unit, EcsOnInstantiate, EcsInherit);
+
+    ecs_entity_t base = ecs_new(world);
+    ecs_entity_t inst = ecs_new_w_pair(world, EcsIsA, base);
+
+    ecs_query_t *q = ecs_query(world, {
+        .cache_kind = cache_kind,
+        .terms[0] = { .id = Unit, .src.id = EcsUp, .trav = EcsIsA }
+    });
+    test_assert(q != NULL);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_entity_t Warrior = ecs_entity(world, { .name = "Warrior" });
+    ecs_add_pair(world, Warrior, EcsOnInstantiate, EcsInherit);
+    ecs_add_pair(world, Warrior, EcsIsA, Unit);
+
+    ecs_add_id(world, base, Warrior);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_int(1, it.count);
+        test_uint(inst, it.entities[0]);
+        test_uint(Warrior, ecs_field_id(&it, 0));
+        test_uint(base, ecs_field_src(&it, 0));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_remove_id(world, base, Warrior);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_query_fini(q);
+    ecs_fini(world);
+}
+
+void ComponentInheritance_up_traversal_add_remove_derived_pair_for_base(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ecs_entity_t Unit = ecs_entity(world, { .name = "Unit" });
+    ecs_add_id(world, Unit, EcsInheritable);
+    ecs_add_pair(world, Unit, EcsOnInstantiate, EcsInherit);
+    ecs_entity_t Warrior = ecs_entity(world, { .name = "Warrior" });
+    ecs_add_pair(world, Warrior, EcsOnInstantiate, EcsInherit);
+    ecs_add_pair(world, Warrior, EcsIsA, Unit);
+
+    ecs_entity_t tgt = ecs_new(world);
+    ecs_entity_t base = ecs_new(world);
+    ecs_entity_t inst = ecs_new_w_pair(world, EcsIsA, base);
+
+    ecs_query_t *q = ecs_query(world, {
+        .cache_kind = cache_kind,
+        .terms[0] = { .id = ecs_pair(Unit, tgt), .src.id = EcsUp, .trav = EcsIsA }
+    });
+    test_assert(q != NULL);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_add_pair(world, base, Warrior, tgt);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_int(1, it.count);
+        test_uint(inst, it.entities[0]);
+        test_uint(ecs_pair(Warrior, tgt), ecs_field_id(&it, 0));
+        test_uint(base, ecs_field_src(&it, 0));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_remove_pair(world, base, Warrior, tgt);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_query_fini(q);
+    ecs_fini(world);
+}

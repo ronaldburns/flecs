@@ -546,7 +546,12 @@ static ecs_flags32_t flecs_table_diff_ids(
         if (result->array) {
             result->array[count] = id;
         } else {
-            flags |= flecs_id_flags_get(world, id);
+            ecs_flags32_t id_flags = flecs_id_flags_get(world, id);
+            if (id_flags & EcsIdHasBases) {
+                id_flags |= EcsIdHasUpNotify;
+            }
+
+            flags |= id_flags;
         }
 
         count ++;

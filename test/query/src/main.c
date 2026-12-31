@@ -1527,6 +1527,12 @@ void ComponentInheritance_inheritable_trait_terms_query_before_derived(void);
 void ComponentInheritance_query_base_and_derived_same_table(void);
 void ComponentInheritance_sparse_base_non_sparse_derived(void);
 void ComponentInheritance_non_sparse_base_sparse_derived(void);
+void ComponentInheritance_up_traversal_add_remove_derived_for_base(void);
+void ComponentInheritance_up_traversal_change_derived_for_base(void);
+void ComponentInheritance_up_traversal_add_remove_derived_for_parent(void);
+void ComponentInheritance_up_traversal_add_remove_base_w_derived_for_parent(void);
+void ComponentInheritance_up_traversal_add_derived_created_after_query(void);
+void ComponentInheritance_up_traversal_add_remove_derived_pair_for_base(void);
 
 // Testsuite 'BuiltinPredicates'
 void BuiltinPredicates_setup(void);
@@ -9263,6 +9269,30 @@ bake_test_case ComponentInheritance_testcases[] = {
     {
         "non_sparse_base_sparse_derived",
         ComponentInheritance_non_sparse_base_sparse_derived
+    },
+    {
+        "up_traversal_add_remove_derived_for_base",
+        ComponentInheritance_up_traversal_add_remove_derived_for_base
+    },
+    {
+        "up_traversal_change_derived_for_base",
+        ComponentInheritance_up_traversal_change_derived_for_base
+    },
+    {
+        "up_traversal_add_remove_derived_for_parent",
+        ComponentInheritance_up_traversal_add_remove_derived_for_parent
+    },
+    {
+        "up_traversal_add_remove_base_w_derived_for_parent",
+        ComponentInheritance_up_traversal_add_remove_base_w_derived_for_parent
+    },
+    {
+        "up_traversal_add_derived_created_after_query",
+        ComponentInheritance_up_traversal_add_derived_created_after_query
+    },
+    {
+        "up_traversal_add_remove_derived_pair_for_base",
+        ComponentInheritance_up_traversal_add_remove_derived_pair_for_base
     }
 };
 
@@ -16234,7 +16264,7 @@ static bake_test_suite suites[] = {
         "ComponentInheritance",
         ComponentInheritance_setup,
         NULL,
-        78,
+        84,
         ComponentInheritance_testcases,
         1,
         ComponentInheritance_params

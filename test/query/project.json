@@ -1568,7 +1568,13 @@
                 "inheritable_trait_terms_query_before_derived",
                 "query_base_and_derived_same_table",
                 "sparse_base_non_sparse_derived",
-                "non_sparse_base_sparse_derived"
+                "non_sparse_base_sparse_derived",
+                "up_traversal_add_remove_derived_for_base",
+                "up_traversal_change_derived_for_base",
+                "up_traversal_add_remove_derived_for_parent",
+                "up_traversal_add_remove_base_w_derived_for_parent",
+                "up_traversal_add_derived_created_after_query",
+                "up_traversal_add_remove_derived_pair_for_base"
             ]
         }, {
             "id": "BuiltinPredicates",

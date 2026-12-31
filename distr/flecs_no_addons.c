@@ -12655,6 +12655,47 @@ static FLECS_ALWAYS_INLINE void flecs_propagate_entities(
     it->sources[0] = old_src;
 }
 
+static FLECS_NOINLINE void flecs_propagate_up_notify_for_bases(
+    ecs_world_t *world,
+    const ecs_event_record_t *er,
+    ecs_iter_t *it,
+    ecs_id_t id)
+{
+    ecs_entity_t rel = id, tgt = 0;
+    if (ECS_IS_PAIR(id)) {
+        rel = ecs_pair_first(world, id);
+        tgt = ECS_PAIR_SECOND(id);
+    }
+
+    const ecs_record_t *r = flecs_entities_try(world, rel);
+    if (!r) {
+        return;
+    }
+
+    const ecs_table_t *table = r->table;
+    for (int32_t i = table->isa_index; flecs_table_is_isa(table, i); i ++) {
+        ecs_entity_t base = ecs_pair_second(world, table->type.array[i]);
+        ecs_id_t base_id = tgt ? ecs_pair(base, tgt) : base;
+        ecs_component_record_t *cr = flecs_components_get(world, base_id);
+        if (!cr) {
+            continue;
+        }
+
+        ecs_event_id_record_t *iders[5], up_notify[5] = {{{0}}};
+        int32_t ider_i, ider_count = flecs_event_observers_get(
+            er, base_id, iders);
+        for (ider_i = 0; ider_i < ider_count; ider_i ++) {
+            up_notify[ider_i].up_notify = iders[ider_i]->up_notify;
+            iders[ider_i] = &up_notify[ider_i];
+        }
+
+        flecs_propagate_entities(
+            world, it, cr, it->entities, it->count, 0, iders, ider_count);
+
+        flecs_propagate_up_notify_for_bases(world, er, it, base_id);
+    }
+}
+
 static void flecs_emit_forward_id(
     ecs_world_t *world,
     const ecs_event_record_t *er,
@@ -12897,6 +12938,13 @@ static FLECS_NOINLINE void flecs_emit_forward(
                     rc_cr, elem->record->table);
                 if (!tr || flecs_component_get_table(rc_cr, it->table)) {
                     continue;
+                }
+
+                if ((rc_cr->flags & EcsIdHasBases) &&
+                    (elem->record->table->flags & EcsTableHasUpNotify))
+                {
+                    flecs_propagate_up_notify_for_bases(
+                        world, er, it, rc_cr->id);
                 }
 
                 ecs_event_id_record_t *iders[5] = {0};
@@ -13300,6 +13348,12 @@ repeat_event:
             flecs_emit_forward(world, er, er_fwd, &it, table, cr);
 
             ecs_assert(it.event_cur == evtx, ECS_INTERNAL_ERROR, NULL);
+        }
+
+        if ((cr_flags & EcsIdHasBases) && er && count && has_observed &&
+            (table_flags & EcsTableHasUpNotify))
+        {
+            flecs_propagate_up_notify_for_bases(world, er, &it, id);
         }
 
         if (er) {
@@ -30314,8 +30368,8 @@ void flecs_table_init(
         if (i >= inherited_start) {
             /* Only propagate table event flags for base ids, so that query
              * caches get notified of tables with derived components. */
-            table->flags |= cr->flags &
-                (EcsIdHasOnTableCreate|EcsIdHasOnTableDelete);
+            table->flags |= cr->flags & (EcsIdHasOnTableCreate|
+                EcsIdHasOnTableDelete|EcsIdHasUpNotify);
         } else {
             /* Initialize event flags */
             table->flags |= cr->flags & EcsIdEventMask;
@@ -32915,7 +32969,12 @@ static ecs_flags32_t flecs_table_diff_ids(
         if (result->array) {
             result->array[count] = id;
         } else {
-            flags |= flecs_id_flags_get(world, id);
+            ecs_flags32_t id_flags = flecs_id_flags_get(world, id);
+            if (id_flags & EcsIdHasBases) {
+                id_flags |= EcsIdHasUpNotify;
+            }
+
+            flags |= id_flags;
         }
 
         count ++;

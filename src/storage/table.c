@@ -812,8 +812,8 @@ void flecs_table_init(
         if (i >= inherited_start) {
             /* Only propagate table event flags for base ids, so that query
              * caches get notified of tables with derived components. */
-            table->flags |= cr->flags &
-                (EcsIdHasOnTableCreate|EcsIdHasOnTableDelete);
+            table->flags |= cr->flags & (EcsIdHasOnTableCreate|
+                EcsIdHasOnTableDelete|EcsIdHasUpNotify);
         } else {
             /* Initialize event flags */
             table->flags |= cr->flags & EcsIdEventMask;
