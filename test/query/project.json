@@ -3195,7 +3195,9 @@
                 "this_src_childof_parent_w_toggle_disabled_between",
                 "this_src_childof_parent_w_optional_dont_fragment",
                 "this_src_childof_parent_w_or_dont_fragment",
-                "this_src_childof_0_w_sparse"
+                "this_src_childof_0_w_sparse",
+                "this_self_up_not_w_owned",
+                "this_self_up_not_w_owned_wildcard_pair"
             ]
         }, {
             "id": "OrderBy",

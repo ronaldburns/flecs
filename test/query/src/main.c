@@ -3105,6 +3105,8 @@ void NonFragmentingChildOf_this_src_childof_parent_w_toggle_disabled_between(voi
 void NonFragmentingChildOf_this_src_childof_parent_w_optional_dont_fragment(void);
 void NonFragmentingChildOf_this_src_childof_parent_w_or_dont_fragment(void);
 void NonFragmentingChildOf_this_src_childof_0_w_sparse(void);
+void NonFragmentingChildOf_this_self_up_not_w_owned(void);
+void NonFragmentingChildOf_this_self_up_not_w_owned_wildcard_pair(void);
 
 // Testsuite 'OrderBy'
 void OrderBy_sort_by_component(void);
@@ -15483,6 +15485,14 @@ bake_test_case NonFragmentingChildOf_testcases[] = {
     {
         "this_src_childof_0_w_sparse",
         NonFragmentingChildOf_this_src_childof_0_w_sparse
+    },
+    {
+        "this_self_up_not_w_owned",
+        NonFragmentingChildOf_this_self_up_not_w_owned
+    },
+    {
+        "this_self_up_not_w_owned_wildcard_pair",
+        NonFragmentingChildOf_this_self_up_not_w_owned_wildcard_pair
     }
 };
 
@@ -16334,7 +16344,7 @@ static bake_test_suite suites[] = {
         "NonFragmentingChildOf",
         NonFragmentingChildOf_setup,
         NULL,
-        393,
+        395,
         NonFragmentingChildOf_testcases,
         1,
         NonFragmentingChildOf_params

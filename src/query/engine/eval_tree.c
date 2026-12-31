@@ -970,6 +970,10 @@ bool flecs_query_tree_up_not(
         return true;
     }
 
+    if (self && !redo && flecs_query_with(op, false, ctx)) {
+        return false;
+    }
+
     return flecs_query_tree_up_rows(op, redo, ctx, range, true, true);
 }
 
