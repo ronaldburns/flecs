@@ -264,6 +264,82 @@ void Remove_remove_all_rel_wildcard_pair(void) {
     ecs_fini(world);
 }
 
+void Remove_remove_all_rel_wildcard_pair_dont_fragment_prefab(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ECS_TAG(world, Rel);
+    ECS_TAG(world, Tgt);
+    ecs_add_id(world, Rel, EcsDontFragment);
+
+    ecs_entity_t e = ecs_new_w_pair(world, Rel, Tgt);
+    ecs_entity_t p = ecs_new_w_id(world, EcsPrefab);
+    ecs_add_pair(world, p, Rel, Tgt);
+
+    ecs_remove_all(world, ecs_pair(EcsWildcard, Tgt));
+
+    test_assert(!ecs_has_pair(world, e, Rel, Tgt));
+    test_assert(ecs_has_pair(world, p, Rel, Tgt));
+
+    ecs_fini(world);
+}
+
+void Remove_remove_all_rel_wildcard_pair_dont_fragment_on_delete_target_delete(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ECS_TAG(world, Rel);
+    ECS_TAG(world, TgtA);
+    ECS_TAG(world, TgtB);
+    ecs_add_id(world, Rel, EcsDontFragment);
+    ecs_add_pair(world, Rel, EcsOnDeleteTarget, EcsDelete);
+
+    ecs_entity_t e1 = ecs_new_w_pair(world, Rel, TgtA);
+    ecs_entity_t e2 = ecs_new_w_pair(world, Rel, TgtA);
+    ecs_add_pair(world, e2, Rel, TgtB);
+    ecs_entity_t e3 = ecs_new_w_pair(world, Rel, TgtB);
+
+    ecs_remove_all(world, ecs_pair(EcsWildcard, TgtA));
+
+    test_assert(ecs_is_alive(world, e1));
+    test_assert(!ecs_has_pair(world, e1, Rel, TgtA));
+    test_assert(ecs_is_alive(world, e2));
+    test_assert(!ecs_has_pair(world, e2, Rel, TgtA));
+    test_assert(ecs_has_pair(world, e2, Rel, TgtB));
+
+    test_assert(ecs_is_alive(world, TgtA));
+    test_assert(ecs_is_alive(world, e3));
+    test_assert(ecs_has_pair(world, e3, Rel, TgtB));
+
+    ecs_fini(world);
+}
+
+void Remove_remove_all_rel_wildcard_pair_dont_fragment(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ECS_TAG(world, Rel);
+    ECS_TAG(world, TgtA);
+    ECS_TAG(world, TgtB);
+    ecs_add_id(world, Rel, EcsDontFragment);
+
+    ecs_entity_t e1 = ecs_new_w_pair(world, Rel, TgtA);
+    ecs_entity_t e2 = ecs_new_w_pair(world, Rel, TgtA);
+    ecs_add_pair(world, e2, Rel, TgtB);
+    ecs_entity_t e3 = ecs_new_w_pair(world, Rel, TgtB);
+
+    ecs_remove_all(world, ecs_pair(EcsWildcard, TgtA));
+
+    test_assert(ecs_is_alive(world, e1));
+    test_assert(!ecs_has_pair(world, e1, Rel, TgtA));
+    test_assert(ecs_is_alive(world, e2));
+    test_assert(!ecs_has_pair(world, e2, Rel, TgtA));
+    test_assert(ecs_has_pair(world, e2, Rel, TgtB));
+
+    test_assert(ecs_is_alive(world, TgtA));
+    test_assert(ecs_is_alive(world, e3));
+    test_assert(ecs_has_pair(world, e3, Rel, TgtB));
+
+    ecs_fini(world);
+}
+
 static void OnRemoveRemoveOther(ecs_iter_t *it) {
     ecs_id_t id = *(ecs_id_t*)it->ctx;
     for (int i = 0; i < it->count; i ++) {

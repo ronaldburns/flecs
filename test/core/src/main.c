@@ -580,6 +580,9 @@ void Remove_remove_wildcard(void);
 void Remove_remove_some_wildcard_pair(void);
 void Remove_remove_all_tgt_wildcard_pair(void);
 void Remove_remove_all_rel_wildcard_pair(void);
+void Remove_remove_all_rel_wildcard_pair_dont_fragment_prefab(void);
+void Remove_remove_all_rel_wildcard_pair_dont_fragment_on_delete_target_delete(void);
+void Remove_remove_all_rel_wildcard_pair_dont_fragment(void);
 void Remove_remove_w_on_remove_removing_other(void);
 void Remove_remove_w_on_remove_removing_other_w_stage(void);
 void Remove_remove_all_dont_fragment_component(void);
@@ -1656,6 +1659,7 @@ void OnDelete_delete_with_component(void);
 void OnDelete_delete_with_pair(void);
 void OnDelete_delete_with_object_wildcard(void);
 void OnDelete_delete_with_relation_wildcard(void);
+void OnDelete_delete_with_relation_wildcard_dont_fragment(void);
 void OnDelete_delete_with_component_after_delete_cyclic_self(void);
 void OnDelete_delete_with_component_after_delete_cyclic(void);
 void OnDelete_delete_with_component_after_delete_cyclic_w_alive_moved(void);
@@ -6385,6 +6389,18 @@ bake_test_case Remove_testcases[] = {
         Remove_remove_all_rel_wildcard_pair
     },
     {
+        "remove_all_rel_wildcard_pair_dont_fragment_prefab",
+        Remove_remove_all_rel_wildcard_pair_dont_fragment_prefab
+    },
+    {
+        "remove_all_rel_wildcard_pair_dont_fragment_on_delete_target_delete",
+        Remove_remove_all_rel_wildcard_pair_dont_fragment_on_delete_target_delete
+    },
+    {
+        "remove_all_rel_wildcard_pair_dont_fragment",
+        Remove_remove_all_rel_wildcard_pair_dont_fragment
+    },
+    {
         "remove_w_on_remove_removing_other",
         Remove_remove_w_on_remove_removing_other
     },
@@ -10612,6 +10628,10 @@ bake_test_case OnDelete_testcases[] = {
     {
         "delete_with_relation_wildcard",
         OnDelete_delete_with_relation_wildcard
+    },
+    {
+        "delete_with_relation_wildcard_dont_fragment",
+        OnDelete_delete_with_relation_wildcard_dont_fragment
     },
     {
         "delete_with_component_after_delete_cyclic_self",
@@ -20509,7 +20529,7 @@ static bake_test_suite suites[] = {
         "Remove",
         NULL,
         NULL,
-        22,
+        25,
         Remove_testcases
     },
     {
@@ -20588,7 +20608,7 @@ static bake_test_suite suites[] = {
         "OnDelete",
         NULL,
         NULL,
-        144,
+        145,
         OnDelete_testcases
     },
     {

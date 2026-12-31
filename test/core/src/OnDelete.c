@@ -1980,6 +1980,31 @@ void OnDelete_delete_with_relation_wildcard(void) {
     ecs_fini(world);
 }
 
+void OnDelete_delete_with_relation_wildcard_dont_fragment(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ECS_TAG(world, Rel);
+    ECS_TAG(world, TgtA);
+    ECS_TAG(world, TgtB);
+    ecs_add_id(world, Rel, EcsDontFragment);
+
+    ecs_entity_t e1 = ecs_new_w_pair(world, Rel, TgtA);
+    ecs_entity_t e2 = ecs_new_w_pair(world, Rel, TgtA);
+    ecs_add_pair(world, e2, Rel, TgtB);
+    ecs_entity_t e3 = ecs_new_w_pair(world, Rel, TgtB);
+
+    ecs_delete_with(world, ecs_pair(EcsWildcard, TgtA));
+
+    test_assert(!ecs_is_alive(world, e1));
+    test_assert(!ecs_is_alive(world, e2));
+
+    test_assert(ecs_is_alive(world, TgtA));
+    test_assert(ecs_is_alive(world, e3));
+    test_assert(ecs_has_pair(world, e3, Rel, TgtB));
+
+    ecs_fini(world);
+}
+
 void OnDelete_delete_all_with_entity(void) {
     ecs_world_t *world = ecs_mini();
 

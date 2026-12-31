@@ -15782,6 +15782,46 @@ static void flecs_on_delete_clear_sparse(
     }
 }
 
+/* Apply action to DontFragment pairs for a target */
+static void flecs_on_delete_sparse_pairs(
+    ecs_world_t *world,
+    ecs_component_record_t *cr,
+    ecs_entity_t action,
+    bool keep_prefabs)
+{
+    ecs_component_record_t *cur = cr;
+    while ((cur = flecs_component_second_next(cur))) {
+        int32_t i, count;
+        if (!(cur->flags & EcsIdDontFragment) ||
+            !(count = flecs_sparse_count(cur->sparse)))
+        {
+            continue;
+        }
+
+        ecs_entity_t *entities = ecs_os_memdup_n(
+            flecs_sparse_ids(cur->sparse), ecs_entity_t, count);
+        for (i = 0; i < count; i ++) {
+            ecs_entity_t e = entities[i];
+            if (!ecs_is_alive(world, e)) {
+                continue;
+            }
+
+            ecs_table_t *table = ecs_get_table(world, e);
+            if (keep_prefabs && table && (table->flags & EcsTableIsPrefab)) {
+                continue;
+            }
+
+            if (action == EcsDelete) {
+                ecs_delete(world, e);
+            } else {
+                ecs_remove_id(world, e, cur->id);
+            }
+        }
+
+        ecs_os_free(entities);
+    }
+}
+
 static void flecs_on_delete_clear_entities(
     ecs_world_t *world,
     bool force_delete,
@@ -15830,6 +15870,15 @@ static void flecs_on_delete_clear_entities(
                 }
             }
 
+            if (!ids[i].delete_id && action && ECS_IS_PAIR(cr->id) &&
+                ECS_PAIR_FIRST(cr->id) == EcsWildcard &&
+                ECS_PAIR_SECOND(cr->id) != EcsWildcard &&
+                (cr->flags & EcsIdMatchDontFragment))
+            {
+                flecs_on_delete_sparse_pairs(
+                    world, cr, action, !force_delete);
+            }
+
             /* If component record contains children with Parent components, 
              * delete or unparent them. */
             ecs_component_record_t *childof_cr = NULL;
@@ -15875,7 +15924,7 @@ static void flecs_on_delete_clear_entities(
                 }
             }
 
-            if (ECS_IS_PAIR(cr->id) &&
+            if ((ids[i].delete_id || !action) && ECS_IS_PAIR(cr->id) &&
                (ECS_PAIR_FIRST(cr->id) == EcsWildcard) &&
                (cr->flags & EcsIdMatchDontFragment))
             {
