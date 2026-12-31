@@ -153,6 +153,12 @@ extern "C" {
 #define EcsIterCachedPlan              (1u << 20u)
 #define EcsIterImmutableCacheData      (1u << 21u) /* Internally used by the engine to indicate immutable arrays from the cache. */
 #define EcsIterLargeData               (1u << 22u) /* Query iterator data is too large for a page of the stack allocator. */
+#define EcsIterMatchChanged            (1u << 23u) /* Current match had changed before its monitor was synchronized. */
+#define EcsIterParentsChangeComputed   (1u << 24u) /* Change detection for parents of current match is done. */
+#define EcsIterParentsChanged          (1u << 25u) /* Parents of current match changed. */
+#define EcsIterParentsSynced           (1u << 26u) /* Monitor for parents of current match doesn't need to be synchronized. */
+#define EcsIterMatchUnchanged          (1u << 27u) /* Current result was already checked and had not changed. */
+#define EcsIterMatchYielded            (1u << 28u) /* Current match has returned a result. */
 
 
 /* Same as event flags. */

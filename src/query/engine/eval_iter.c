@@ -145,15 +145,36 @@ static void flecs_query_change_detection(
 {
     /* Change detection */
     if (!(it->flags & EcsIterSkip)) {
+        if (qit->elem && !(it->flags & (EcsIterCached|EcsIterParentsSynced|
+            EcsIterMatchUnchanged)) &&
+            (impl->pub.flags & EcsQueryHasChangeDetection))
+        {
+            /* Check for changes before synchronizing the monitor, in case there
+             * are more results for the same match. */
+            if (flecs_query_check_iter_monitor(impl, it)) {
+                it->flags |= EcsIterMatchChanged;
+            }
+        }
+
         /* Mark table columns that are written to dirty */
         flecs_query_mark_fields_dirty(impl, it);
         if (qit->elem) {
             if (impl->pub.flags & EcsQueryHasChangeDetection) {
                 /* If this query uses change detection, synchronize the
                  * monitor for the iterated table with the query */
-                flecs_query_sync_match_monitor(impl, qit->elem);
+                flecs_query_sync_match_monitor(impl, qit->elem,
+                    !(it->flags & EcsIterParentsSynced));
+                if (!(it->flags & EcsIterCached)) {
+                    it->flags |= EcsIterParentsSynced;
+                }
             }
         }
+    } else {
+        it->flags &= ~EcsIterMatchUnchanged;
+    }
+
+    if (!(it->flags & EcsIterCached)) {
+        it->flags |= EcsIterMatchYielded;
     }
 }
 

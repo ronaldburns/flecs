@@ -14,12 +14,18 @@ void flecs_query_mark_fields_dirty(
 
 void flecs_query_sync_match_monitor(
     ecs_query_impl_t *impl,
-    ecs_query_cache_match_t *match);
+    ecs_query_cache_match_t *match,
+    bool sync_parents);
 
 bool flecs_query_check_table_monitor(
     ecs_query_impl_t *impl,
     ecs_query_cache_match_t *qm,
     int32_t term);
+
+bool flecs_query_check_iter_monitor(
+    ecs_query_impl_t *impl,
+    ecs_iter_t *it);
+
 void flecs_query_mark_fixed_fields_dirty(
     ecs_query_impl_t *impl,
     ecs_iter_t *it);

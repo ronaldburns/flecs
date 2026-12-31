@@ -64,6 +64,23 @@ static ecs_query_cache_match_t* flecs_query_cache_next(
     ecs_iter_t *it = ctx->it;
     ecs_query_iter_t *qit = &it->priv_.iter.query;
 
+    if (!(it->flags & EcsIterCached)) {
+        if (qit->elem && !(it->flags & EcsIterMatchYielded) &&
+            (ctx->query->pub.flags & EcsQueryHasChangeDetection) &&
+            (qit->elem->base.table->flags & EcsTableHasParent) &&
+            !(qit->elem->base.table->flags & EcsTableHasToggle))
+        {
+            /* None of the parents matched, so the iterator won't synchronize
+             * the monitor. */
+            flecs_query_sync_match_monitor(
+                flecs_query_impl(it->query), qit->elem, true);
+        }
+
+        it->flags &= ~(EcsIterMatchChanged|EcsIterParentsChangeComputed|
+            EcsIterParentsChanged|EcsIterParentsSynced|EcsIterMatchUnchanged|
+            EcsIterMatchYielded);
+    }
+
     repeat: {
         if (qit->cur >= ecs_vec_count(qit->tables)) {
             /* We're iterating the table vector of the group */
@@ -102,7 +119,7 @@ static ecs_query_cache_match_t* flecs_query_cache_next(
             if (!(it->flags & EcsIterMatchEmptyTables)) {
                 if (ctx->query->pub.flags & EcsQueryHasChangeDetection) {
                     ecs_query_impl_t *impl = flecs_query_impl(it->query);
-                    flecs_query_sync_match_monitor(impl, qm);
+                    flecs_query_sync_match_monitor(impl, qm, true);
 
                     if (qm->wildcard_matches) {
                         ecs_query_cache_match_t *wc_qms =
@@ -110,7 +127,8 @@ static ecs_query_cache_match_t* flecs_query_cache_next(
                         int32_t j, wc_count =
                             ecs_vec_count(qm->wildcard_matches);
                         for (j = 0; j < wc_count; j ++) {
-                            flecs_query_sync_match_monitor(impl, &wc_qms[j]);
+                            flecs_query_sync_match_monitor(
+                                impl, &wc_qms[j], true);
                         }
                     }
                 }
@@ -161,6 +179,10 @@ static ecs_query_cache_match_t* flecs_query_test(
     bool redo)
 {
     ecs_query_iter_t *qit = ctx->qit;
+    ctx->it->flags &= ~(EcsIterMatchChanged|EcsIterParentsChangeComputed|
+        EcsIterParentsChanged|EcsIterParentsSynced|EcsIterMatchUnchanged|
+        EcsIterMatchYielded);
+
     if (redo) {
         if (qit->tables == qit->all_tables ||
             qit->cur >= ecs_vec_count(qit->tables))
@@ -185,6 +207,12 @@ static ecs_query_cache_match_t* flecs_query_test(
     qit->tables = qm->wildcard_matches
         ? qm->wildcard_matches : qit->all_tables;
     qit->cur = 0;
+
+    if (ctx->vars[0].range.count) {
+        /* Don't synchronize all parents when only iterating part of a table */
+        ctx->it->flags |= EcsIterParentsSynced;
+    }
+
     return qit->elem = qm;
 }
 

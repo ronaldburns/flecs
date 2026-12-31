@@ -270,14 +270,15 @@ void flecs_query_cache_sort_tables(
                 if (!ecs_table_count(table)) {
                     /* If table is empty, there's a chance the query won't 
                      * iterate it so update the match monitor here. */
-                    flecs_query_sync_match_monitor(impl, qm);
+                    flecs_query_sync_match_monitor(impl, qm, true);
 
                     ecs_vec_t *matches = qm->wildcard_matches;
                     if (matches) {
                         int32_t j, qms_count = ecs_vec_count(matches);
                         ecs_query_cache_match_t *qms = ecs_vec_first(matches);
                         for (j = 0; j < qms_count; j ++) {
-                            flecs_query_sync_match_monitor(impl, &qms[j]);
+                            flecs_query_sync_match_monitor(
+                                impl, &qms[j], true);
                         }
                     }
                 }

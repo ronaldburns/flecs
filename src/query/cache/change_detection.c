@@ -112,6 +112,12 @@ static bool flecs_query_get_match_monitor(
         field = q->terms[i].field_index;
         monitor[field + 1] = -1;
 
+        /* Parents can start or stop matching without a change to the table */
+        if (match->_sources[field] == EcsWildcard) {
+            monitor[field + 1] = 0;
+            continue;
+        }
+
         /* If term isn't read, don't monitor */
         if (q->terms[i].inout != EcsIn && 
             q->terms[i].inout != EcsInOut &&
@@ -216,6 +222,84 @@ static bool flecs_query_check_fixed_monitor(
     return flecs_query_get_fixed_monitor(impl, true);
 }
 
+/* Get state for field that is matched on the parents of a table with a Parent
+ * component. The parent can be different for each entity in the table. */
+static int32_t flecs_query_get_parents_state(
+    const ecs_query_t *q,
+    const ecs_query_cache_match_t *match,
+    int32_t field)
+{
+    ecs_world_t *world = q->world;
+    ecs_table_t *table = match->base.table;
+    if (!(table->flags & EcsTableHasParent)) {
+        return 0;
+    }
+
+    const EcsParent *parents = ecs_table_get_id(
+        world, table, ecs_id(EcsParent), 0);
+    int32_t i, term_count = q->term_count, count = ecs_table_count(table);
+    bool is_read = (q->read_fields & (1llu << field)) != 0;
+    uint64_t result = 0;
+
+    for (i = 0; i < term_count; i ++) {
+        const ecs_term_t *term = &q->terms[i];
+        if (term->field_index != field) {
+            continue;
+        }
+
+        ecs_component_record_t *cr = flecs_components_get(world, term->id);
+        if (!cr) {
+            continue;
+        }
+
+        bool match_inherited = (term->flags_ & EcsTermIdInherited) != 0 ||
+            ecs_id_is_wildcard(term->id);
+        const ecs_table_record_t *self = NULL;
+        if (term->src.id & EcsSelf) {
+            self = flecs_component_get_table(cr, table);
+        }
+
+        int32_t row = 0;
+        while (row < count) {
+            ecs_entity_t parent = parents[row].value;
+            ecs_trav_up_t up = { .tr = ECS_CONST_CAST(ecs_table_record_t*, self) };
+            int32_t first = row;
+
+            if (self) {
+                row = count;
+            } else {
+                while (++ row < count && parents[row].value == parent) { }
+
+                if (parent && flecs_query_up_reachable(world, table, first,
+                    term->id, EcsChildOf, cr, match_inherited, &up) == -1)
+                {
+                    ecs_search_relation_for_entity(world, parent, term->id,
+                        ecs_childof(EcsWildcard), true, cr, &up.src, NULL,
+                        &up.tr);
+                }
+            }
+
+            uint64_t state[] = {
+                result, flecs_ito(uint64_t, row - first),
+                is_read ? up.src : (up.src != 0), 0, 0, 0
+            };
+
+            if (is_read && up.tr && up.tr->column != -1) {
+                ecs_table_t *src_table = up.tr->hdr.table;
+                int32_t *dirty_state = flecs_table_get_dirty_state(
+                    world, src_table);
+                state[3] = src_table->id;
+                state[4] = flecs_ito(uint64_t, dirty_state[0]);
+                state[5] = flecs_ito(uint64_t, dirty_state[up.tr->column + 1]);
+            }
+
+            result = flecs_hash(state, ECS_SIZEOF(state));
+        }
+    }
+
+    return (int32_t)(result & INT32_MAX);
+}
+
 /* Check if a single match term has changed */
 static bool flecs_query_check_match_monitor_term(
     ecs_query_impl_t *impl,
@@ -236,6 +320,11 @@ static bool flecs_query_check_match_monitor_term(
     int32_t state = match->_monitor[field];
     if (state == -1) {
         return false;
+    }
+
+    if (field && match->_sources[field - 1] == EcsWildcard) {
+        return state != flecs_query_get_parents_state(
+            cache->query, match, field - 1);
     }
 
     flecs_table_column_t cur = { match->base.table, -1 };
@@ -358,6 +447,11 @@ static bool flecs_query_check_match_monitor(
             continue;
         }
 
+        /* Checked by flecs_query_check_parents_monitor */
+        if (sources[i] == EcsWildcard) {
+            continue;
+        }
+
         /* When set_fields comes from the iterator it uses the field indices of
          * the actual query, which can differ from the cache query fields if
          * the query is partially cached. */
@@ -404,6 +498,28 @@ static bool flecs_query_check_match_monitor(
     return false;
 }
 
+/* Check if fields matched on the parents of a table have changed. */
+static bool flecs_query_check_parents_monitor(
+    ecs_query_impl_t *impl,
+    ecs_query_cache_match_t *match)
+{
+    const ecs_query_t *q = impl->cache->query;
+    if (!(match->base.table->flags & EcsTableHasParent)) {
+        return false;
+    }
+
+    int32_t i, field_count = q->field_count;
+    for (i = 0; i < field_count; i ++) {
+        if (match->_sources[i] == EcsWildcard && match->_monitor[i + 1] !=
+            flecs_query_get_parents_state(q, match, i))
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 /* Check if one or more fields of a specific match have changed. */
 static bool flecs_query_check_table_monitor_match(
     ecs_query_impl_t *impl,
@@ -411,7 +527,8 @@ static bool flecs_query_check_table_monitor_match(
     int32_t field)
 {
     if (field == -1) {
-        return flecs_query_check_match_monitor(impl, qm, NULL);
+        return flecs_query_check_match_monitor(impl, qm, NULL) ||
+            flecs_query_check_parents_monitor(impl, qm);
     }
 
     return flecs_query_check_match_monitor_term(impl, qm, field);
@@ -436,6 +553,42 @@ bool flecs_query_check_table_monitor(
             }
         }
     }
+
+    return false;
+}
+
+/* Check if the currently iterated match has changed. A match can have multiple
+ * results, and synchronizing its monitor after the first one should not change
+ * what is returned for the others. */
+bool flecs_query_check_iter_monitor(
+    ecs_query_impl_t *impl,
+    ecs_iter_t *it)
+{
+    ecs_query_cache_match_t *match = it->priv_.iter.query.elem;
+    if ((it->flags & EcsIterMatchChanged) ||
+        flecs_query_check_match_monitor(impl, match, it))
+    {
+        return true;
+    }
+
+    if (it->flags & EcsIterCached) {
+        return false;
+    }
+
+    if (match->base.table->flags & EcsTableHasParent) {
+        /* Parents are the same for each result, so only check them once */
+        if (!(it->flags & EcsIterParentsChangeComputed)) {
+            it->flags |= EcsIterParentsChangeComputed;
+            ECS_BIT_COND(it->flags, EcsIterParentsChanged,
+                flecs_query_check_parents_monitor(impl, match));
+        }
+
+        if (it->flags & EcsIterParentsChanged) {
+            return true;
+        }
+    }
+
+    it->flags |= EcsIterMatchUnchanged;
 
     return false;
 }
@@ -561,7 +714,8 @@ void flecs_query_mark_fixed_fields_dirty(
 /* Synchronize cache monitor with table dirty state */
 void flecs_query_sync_match_monitor(
     ecs_query_impl_t *impl,
-    ecs_query_cache_match_t *match)
+    ecs_query_cache_match_t *match,
+    bool sync_parents)
 {
     ecs_assert(match != NULL, ECS_INTERNAL_ERROR, NULL);
 
@@ -594,6 +748,16 @@ void flecs_query_sync_match_monitor(
         for (t = 0; t < term_count; t ++) {
             int32_t field = q->terms[t].field_index;
             if (monitor[field + 1] == -1) {
+                continue;
+            }
+
+            if (match->base.columns[field] == -1 &&
+                match->_sources[field] == EcsWildcard)
+            {
+                if (sync_parents) {
+                    monitor[field + 1] = flecs_query_get_parents_state(
+                        q, match, field);
+                }
                 continue;
             }
 
@@ -682,10 +846,9 @@ bool ecs_iter_changed(
 
     /* If query has a cache, check for changes in current matched result */
     if (impl->cache) {
-        ecs_query_cache_match_t *qm = 
-            (ecs_query_cache_match_t*)it->priv_.iter.query.elem;
-        ecs_check(qm != NULL, ECS_INVALID_PARAMETER, NULL);
-        return flecs_query_check_match_monitor(impl, qm, it);
+        ecs_check(it->priv_.iter.query.elem != NULL,
+            ECS_INVALID_PARAMETER, NULL);
+        return flecs_query_check_iter_monitor(impl, it);
     }
 
 error:

@@ -2121,6 +2121,17 @@ void ChangeDetection_query_changed_w_only_parent(void);
 void ChangeDetection_query_changed_w_only_parent_after_set(void);
 void ChangeDetection_query_changed_w_only_parent_after_out_term(void);
 void ChangeDetection_query_changed_w_only_parent_after_parent_out_term(void);
+void ChangeDetection_query_changed_parent_component_wo_match(void);
+void ChangeDetection_query_changed_2_parent_components_wo_match(void);
+void ChangeDetection_query_changed_optional_parent_component_w_root(void);
+void ChangeDetection_query_changed_parent_component_inherited_and_from_grandparent(void);
+void ChangeDetection_query_changed_parent_component(void);
+void ChangeDetection_query_changed_parent_component_after_set_and_move_parent(void);
+void ChangeDetection_query_changed_parent_component_after_set_base_of_parent(void);
+void ChangeDetection_query_changed_parent_component_after_change_parent(void);
+void ChangeDetection_iter_changed_parent_component(void);
+void ChangeDetection_iter_changed_parent_component_2_parents(void);
+void ChangeDetection_iter_changed_can_toggle_2_results(void);
 void ChangeDetection_query_changed_tag(void);
 void ChangeDetection_query_changed_no_source(void);
 void ChangeDetection_query_changed_no_source_component(void);
@@ -11599,6 +11610,50 @@ bake_test_case ChangeDetection_testcases[] = {
         ChangeDetection_query_changed_w_only_parent_after_parent_out_term
     },
     {
+        "query_changed_parent_component_wo_match",
+        ChangeDetection_query_changed_parent_component_wo_match
+    },
+    {
+        "query_changed_2_parent_components_wo_match",
+        ChangeDetection_query_changed_2_parent_components_wo_match
+    },
+    {
+        "query_changed_optional_parent_component_w_root",
+        ChangeDetection_query_changed_optional_parent_component_w_root
+    },
+    {
+        "query_changed_parent_component_inherited_and_from_grandparent",
+        ChangeDetection_query_changed_parent_component_inherited_and_from_grandparent
+    },
+    {
+        "query_changed_parent_component",
+        ChangeDetection_query_changed_parent_component
+    },
+    {
+        "query_changed_parent_component_after_set_and_move_parent",
+        ChangeDetection_query_changed_parent_component_after_set_and_move_parent
+    },
+    {
+        "query_changed_parent_component_after_set_base_of_parent",
+        ChangeDetection_query_changed_parent_component_after_set_base_of_parent
+    },
+    {
+        "query_changed_parent_component_after_change_parent",
+        ChangeDetection_query_changed_parent_component_after_change_parent
+    },
+    {
+        "iter_changed_parent_component",
+        ChangeDetection_iter_changed_parent_component
+    },
+    {
+        "iter_changed_parent_component_2_parents",
+        ChangeDetection_iter_changed_parent_component_2_parents
+    },
+    {
+        "iter_changed_can_toggle_2_results",
+        ChangeDetection_iter_changed_can_toggle_2_results
+    },
+    {
         "query_changed_tag",
         ChangeDetection_query_changed_tag
     },
@@ -16284,7 +16339,7 @@ static bake_test_suite suites[] = {
         "ChangeDetection",
         NULL,
         NULL,
-        91,
+        102,
         ChangeDetection_testcases
     },
     {
