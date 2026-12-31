@@ -28928,8 +28928,6 @@ typedef struct {
 } VectorArrayMember;
 
 void Eval_inline_array_member_w_vectors(void) {
-    test_quarantine("24 Dec 2026");
-
     ecs_world_t *world = ecs_init();
 
     ECS_COMPONENT(world, VectorArrayMember);
