@@ -195,7 +195,7 @@ bool flecs_type_can_inherit_id(
     return true;
 }
 
-static int32_t flecs_table_search_relation_for_tgt(
+int32_t flecs_table_search_relation_for_tgt(
     const ecs_world_t *world,
     ecs_entity_t tgt,
     ecs_id_t id,
@@ -231,7 +231,7 @@ static int32_t flecs_table_search_relation_for_tgt(
     return result;
 }
 
-static int32_t flecs_table_search_relation_pairs(
+int32_t flecs_table_search_relation_pairs(
     const ecs_world_t *world,
     const ecs_table_t *table,
     int32_t offset,

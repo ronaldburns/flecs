@@ -4959,6 +4959,31 @@ bool flecs_type_can_inherit_id(
     const ecs_component_record_t *cr,
     ecs_id_t id);
 
+/* Search target of a relationship for an id, traverse if not found. */
+int32_t flecs_table_search_relation_for_tgt(
+    const ecs_world_t *world,
+    ecs_entity_t tgt,
+    ecs_id_t id,
+    ecs_component_record_t *cr,
+    ecs_id_t rel,
+    ecs_component_record_t *cr_r,
+    ecs_entity_t *tgt_out,
+    ecs_id_t *id_out,
+    ecs_table_record_t **tr_out);
+
+/* Search targets of a table's relationship for an id. */
+int32_t flecs_table_search_relation_pairs(
+    const ecs_world_t *world,
+    const ecs_table_t *table,
+    int32_t offset,
+    ecs_id_t id,
+    ecs_component_record_t *cr,
+    ecs_id_t rel,
+    ecs_component_record_t *cr_r,
+    ecs_entity_t *tgt_out,
+    ecs_id_t *id_out,
+    ecs_table_record_t **tr_out);
+
 /* Search table type from offset for an id. */
 int32_t flecs_table_offset_search(
     const ecs_table_t *table,
@@ -19424,7 +19449,7 @@ bool flecs_type_can_inherit_id(
     return true;
 }
 
-static int32_t flecs_table_search_relation_for_tgt(
+int32_t flecs_table_search_relation_for_tgt(
     const ecs_world_t *world,
     ecs_entity_t tgt,
     ecs_id_t id,
@@ -19460,7 +19485,7 @@ static int32_t flecs_table_search_relation_for_tgt(
     return result;
 }
 
-static int32_t flecs_table_search_relation_pairs(
+int32_t flecs_table_search_relation_pairs(
     const ecs_world_t *world,
     const ecs_table_t *table,
     int32_t offset,
@@ -93022,10 +93047,16 @@ static void flecs_trav_entity_down_isa(
 
             const ecs_table_record_t *tr = flecs_component_get_table(
                 cr_trav_wc, table);
-            bool trav_reachable = tr && ecs_search_relation(world, table, 
-                tr->index, cr_with->id, trav, EcsUp, NULL, NULL, NULL) != -1;
+            bool trav_reachable = tr && flecs_table_search_relation_pairs(
+                world, table, tr->index, cr_with->id, cr_with,
+                ecs_pair(trav, EcsWildcard), cr_trav_wc, NULL, NULL, NULL) != -1;
 
             const ecs_entity_t *entities = ecs_table_entities(table);
+            const EcsParent *parents = NULL;
+            if (trav == EcsChildOf && (table->flags & EcsTableHasParent)) {
+                parents = ecs_table_get_id(world, table, ecs_id(EcsParent), 0);
+            }
+
             int32_t i, count = ecs_table_count(table);
             int32_t traversable = table->_->traversable_count;
             for (i = 0; i < count; i ++) {
@@ -93036,6 +93067,14 @@ static void flecs_trav_entity_down_isa(
                     count = -- traversable ? count : i;
                     ecs_component_record_t *cr_trav = flecs_components_get(world, 
                         ecs_pair(trav, e));
+                    if (cr_trav && parents) {
+                        trav_reachable = parents[i].value &&
+                            flecs_table_search_relation_for_tgt(world,
+                                parents[i].value, cr_with->id, cr_with,
+                                ecs_childof(EcsWildcard), cr_trav_wc, NULL,
+                                NULL, NULL) != -1;
+                    }
+
                     if (cr_trav && !trav_reachable) {
                         flecs_trav_entity_down(world, a, cache, dst, trav,
                             cr_trav, cr_with, self, empty);

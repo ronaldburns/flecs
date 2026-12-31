@@ -14624,3 +14624,147 @@ void Traversal_this_written_up_childof_root(void) {
 
     ecs_fini(world);
 }
+
+void Traversal_this_up_childof_base_of_nested_parent(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ECS_TAG(world, Foo);
+    ecs_add_pair(world, Foo, EcsOnInstantiate, EcsInherit);
+
+    ecs_entity_t base = ecs_new_w(world, Foo);
+    ecs_entity_t root = ecs_new(world);
+    ecs_entity_t parent = ecs_new_w_pair(world, EcsIsA, base);
+    ecs_add_pair(world, parent, EcsChildOf, root);
+    ecs_entity_t child = ecs_new_w_pair(world, EcsChildOf, parent);
+
+    ecs_query_t *q = ecs_query(world, {
+        .terms = {{ Foo, .src.id = EcsUp }},
+        .cache_kind = cache_kind
+    });
+    test_assert(q != NULL);
+
+    ecs_iter_t it = ecs_query_iter(world, q);
+    test_bool(true, ecs_query_next(&it));
+    test_int(1, it.count);
+    test_uint(child, it.entities[0]);
+    test_uint(base, ecs_field_src(&it, 0));
+
+    test_bool(false, ecs_query_next(&it));
+
+    ecs_query_fini(q);
+
+    ecs_fini(world);
+}
+
+void Traversal_this_up_childof_base_of_nested_parent_root_w_component(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ECS_TAG(world, Foo);
+    ecs_add_pair(world, Foo, EcsOnInstantiate, EcsInherit);
+
+    ecs_entity_t base = ecs_new_w(world, Foo);
+    ecs_entity_t root = ecs_new(world);
+    ecs_add(world, root, Foo);
+    ecs_entity_t parent = ecs_new_w_pair(world, EcsIsA, base);
+    ecs_add_pair(world, parent, EcsChildOf, root);
+    ecs_entity_t child = ecs_new_w_pair(world, EcsChildOf, parent);
+
+    ecs_query_t *q = ecs_query(world, {
+        .terms = {{ Foo, .src.id = EcsUp }},
+        .cache_kind = cache_kind
+    });
+    test_assert(q != NULL);
+
+    ecs_iter_t it = ecs_query_iter(world, q);
+    test_bool(true, ecs_query_next(&it));
+    test_int(1, it.count);
+    test_uint(parent, it.entities[0]);
+    test_uint(root, ecs_field_src(&it, 0));
+
+    test_bool(true, ecs_query_next(&it));
+    test_int(1, it.count);
+    test_uint(child, it.entities[0]);
+    test_uint(root, ecs_field_src(&it, 0));
+
+    test_bool(false, ecs_query_next(&it));
+
+    ecs_query_fini(q);
+
+    ecs_fini(world);
+}
+
+void Traversal_this_up_childof_base_of_nested_parent_root_w_dont_fragment(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ECS_TAG(world, Foo);
+    ecs_add_pair(world, Foo, EcsOnInstantiate, EcsInherit);
+    ecs_add_id(world, Foo, EcsDontFragment);
+
+    ecs_entity_t base = ecs_new_w(world, Foo);
+    ecs_entity_t root = ecs_new(world);
+    ecs_add(world, root, Foo);
+    ecs_entity_t parent = ecs_new_w_pair(world, EcsIsA, base);
+    ecs_add_pair(world, parent, EcsChildOf, root);
+    ecs_entity_t child = ecs_new_w_pair(world, EcsChildOf, parent);
+
+    ecs_query_t *q = ecs_query(world, {
+        .terms = {{ Foo, .src.id = EcsUp }},
+        .cache_kind = cache_kind
+    });
+    test_assert(q != NULL);
+
+    ecs_iter_t it = ecs_query_iter(world, q);
+    test_bool(true, ecs_query_next(&it));
+    test_int(1, it.count);
+    test_uint(parent, it.entities[0]);
+    test_uint(root, ecs_field_src(&it, 0));
+
+    test_bool(true, ecs_query_next(&it));
+    test_int(1, it.count);
+    test_uint(child, it.entities[0]);
+    test_uint(root, ecs_field_src(&it, 0));
+
+    test_bool(false, ecs_query_next(&it));
+
+    ecs_query_fini(q);
+
+    ecs_fini(world);
+}
+
+void Traversal_this_up_childof_base_of_nested_parent_root_w_parent_component(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ECS_TAG(world, Foo);
+    ecs_add_pair(world, Foo, EcsOnInstantiate, EcsInherit);
+
+    ecs_entity_t base = ecs_new_w(world, Foo);
+    ecs_entity_t root = ecs_new(world);
+    ecs_add(world, root, Foo);
+    ecs_entity_t parent = ecs_new_w_pair(world, EcsIsA, base);
+    ecs_set(world, parent, EcsParent, {root});
+    ecs_entity_t child = ecs_new_w_pair(world, EcsChildOf, parent);
+
+    ecs_query_t *q = ecs_query(world, {
+        .terms = {{ Foo, .src.id = EcsUp }},
+        .cache_kind = cache_kind
+    });
+    test_assert(q != NULL);
+
+    ecs_iter_t it = ecs_query_iter(world, q);
+    int32_t parent_count = 0, child_count = 0;
+    while (ecs_query_next(&it)) {
+        test_uint(root, ecs_field_src(&it, 0));
+        int32_t i;
+        for (i = 0; i < it.count; i ++) {
+            parent_count += it.entities[i] == parent;
+            child_count += it.entities[i] == child;
+        }
+    }
+
+    test_int(1, parent_count);
+    test_int(1, child_count);
+
+    ecs_query_fini(q);
+
+    ecs_fini(world);
+}

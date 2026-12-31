@@ -1851,6 +1851,10 @@ void Traversal_this_written_up_inherited_from_2nd_base(void);
 void Traversal_this_written_self_up_isa_any_tgt_inherited(void);
 void Traversal_this_self_up_isa_any_tgt_w_2_tgts(void);
 void Traversal_this_written_up_childof_root(void);
+void Traversal_this_up_childof_base_of_nested_parent(void);
+void Traversal_this_up_childof_base_of_nested_parent_root_w_component(void);
+void Traversal_this_up_childof_base_of_nested_parent_root_w_dont_fragment(void);
+void Traversal_this_up_childof_base_of_nested_parent_root_w_parent_component(void);
 
 // Testsuite 'Cascade'
 void Cascade_parent_cascade(void);
@@ -10532,6 +10536,22 @@ bake_test_case Traversal_testcases[] = {
     {
         "this_written_up_childof_root",
         Traversal_this_written_up_childof_root
+    },
+    {
+        "this_up_childof_base_of_nested_parent",
+        Traversal_this_up_childof_base_of_nested_parent
+    },
+    {
+        "this_up_childof_base_of_nested_parent_root_w_component",
+        Traversal_this_up_childof_base_of_nested_parent_root_w_component
+    },
+    {
+        "this_up_childof_base_of_nested_parent_root_w_dont_fragment",
+        Traversal_this_up_childof_base_of_nested_parent_root_w_dont_fragment
+    },
+    {
+        "this_up_childof_base_of_nested_parent_root_w_parent_component",
+        Traversal_this_up_childof_base_of_nested_parent_root_w_parent_component
     }
 };
 
@@ -16261,7 +16281,7 @@ static bake_test_suite suites[] = {
         "Traversal",
         Traversal_setup,
         NULL,
-        197,
+        201,
         Traversal_testcases,
         1,
         Traversal_params
