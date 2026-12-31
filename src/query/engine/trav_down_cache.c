@@ -29,6 +29,19 @@ static void flecs_trav_entity_down(
     bool self,
     bool empty);
 
+static bool flecs_trav_table_has_component(
+    const ecs_component_record_t *cr_with,
+    const ecs_table_t *table)
+{
+    if ((table->flags & EcsTableHasParent) &&
+        cr_with->id == ecs_childof(EcsWildcard))
+    {
+        return true;
+    }
+
+    return flecs_component_get_table(cr_with, table) != NULL;
+}
+
 static ecs_trav_down_t* flecs_trav_table_down(
     ecs_world_t *world,
     ecs_allocator_t *a,
@@ -168,7 +181,7 @@ static void flecs_trav_entity_down_iter_children(
         /* Check if table has the component */
         if (range.table != table) {
             leaf = (self || range.table->_->traversable_count) &&
-                flecs_component_get_table(cr_with, range.table) != NULL;
+                flecs_trav_table_has_component(cr_with, range.table);
         }
 
         if (self && leaf) {
@@ -215,7 +228,7 @@ static void flecs_trav_entity_down_iter_tables(
             ecs_assert(tr->count == 1, ECS_INTERNAL_ERROR, NULL);
             ecs_table_t *table = celem->table;
             bool leaf = (self || table->_->traversable_count) &&
-                flecs_component_get_table(cr_with, table) != NULL;
+                flecs_trav_table_has_component(cr_with, table);
             if (self && leaf) {
                 continue;
             }

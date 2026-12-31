@@ -238,7 +238,10 @@ next_down_entry:
                 continue;
             }
 
-            impl->last_down_table = table;
+            /* Tables with Parent are returned once for each parent */
+            if (ECS_PAIR_FIRST(op_ctx->with) != EcsChildOf) {
+                impl->last_down_table = table;
+            }
         }
 
         /* Get down cache entry for next traversable entity in table */
