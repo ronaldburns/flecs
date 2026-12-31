@@ -604,7 +604,8 @@
                 "half_closed_request_closes_connection",
                 "unread_reply_closed_after_deadline",
                 "unread_reply_does_not_exhaust_send_queue",
-                "fini_in_request"
+                "fini_in_request",
+                "2_servers_w_same_port"
             ]
         }, {
             "id": "Rest",

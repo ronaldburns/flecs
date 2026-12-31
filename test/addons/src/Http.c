@@ -1629,3 +1629,39 @@ void Http_deferred_reply_does_not_block(void) { }
 
 void Http_deferred_reply_cancel_on_close(void) { }
 #endif
+
+static int32_t http_warning_count;
+
+static void CountWarnings(
+    int32_t level,
+    const char *file,
+    int32_t line,
+    const char *msg)
+{
+    http_warning_count += level == -2;
+}
+
+void Http_2_servers_w_same_port(void) {
+    ecs_set_os_api_impl();
+    ecs_os_api.log_ = CountWarnings;
+
+    ecs_http_server_desc_t desc = {
+        .port = 27794,
+        .callback = OnRequest
+    };
+
+    ecs_http_server_t *srv_1 = ecs_http_server_init(&desc);
+    test_assert(srv_1 != NULL);
+    test_int(ecs_http_server_start(srv_1), 0);
+    ecs_os_sleep(0, 200 * 1000 * 1000);
+    test_int(http_warning_count, 0);
+
+    ecs_http_server_t *srv_2 = ecs_http_server_init(&desc);
+    test_assert(srv_2 != NULL);
+    test_int(ecs_http_server_start(srv_2), 0);
+    ecs_os_sleep(0, 200 * 1000 * 1000);
+    test_int(http_warning_count, 1);
+
+    ecs_http_server_fini(srv_1);
+    ecs_http_server_fini(srv_2);
+}

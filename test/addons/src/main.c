@@ -557,6 +557,7 @@ void Http_half_closed_request_closes_connection(void);
 void Http_unread_reply_closed_after_deadline(void);
 void Http_unread_reply_does_not_exhaust_send_queue(void);
 void Http_fini_in_request(void);
+void Http_2_servers_w_same_port(void);
 
 // Testsuite 'Rest'
 void Rest_setup(void);
@@ -2950,6 +2951,10 @@ bake_test_case Http_testcases[] = {
     {
         "fini_in_request",
         Http_fini_in_request
+    },
+    {
+        "2_servers_w_same_port",
+        Http_2_servers_w_same_port
     }
 };
 
@@ -4342,7 +4347,7 @@ static bake_test_suite suites[] = {
         "Http",
         NULL,
         NULL,
-        37,
+        38,
         Http_testcases
     },
     {

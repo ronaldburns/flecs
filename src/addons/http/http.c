@@ -95,6 +95,14 @@ static bool http_would_block(void) {
 #endif
 }
 
+static bool http_addr_in_use(void) {
+#ifdef ECS_TARGET_WINDOWS
+    return WSAGetLastError() == WSAEADDRINUSE;
+#else
+    return errno == EADDRINUSE;
+#endif
+}
+
 static int http_poll(
     struct pollfd *fds,
     int32_t count,
@@ -869,8 +877,15 @@ static int http_accept_connections(
 
         http_sock_cloexec(sock);
 
+#ifdef ECS_TARGET_WINDOWS
+        /* SO_REUSEADDR allows for binding to a port in use on Windows */
+        int option = SO_EXCLUSIVEADDRUSE;
+#else
+        int option = SO_REUSEADDR;
+#endif
+
         int reuse = 1, result;
-        result = setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, 
+        result = setsockopt(sock, SOL_SOCKET, option, 
             (char*)&reuse, ECS_SIZEOF(reuse)); 
         if (result) {
             ecs_warn("http: failed to setsockopt: %s", ecs_os_strerror(errno));
@@ -888,7 +903,7 @@ static int http_accept_connections(
 
         result = http_bind(sock, addr, addr_len);
         if (result) {
-            if (errno == EADDRINUSE) {
+            if (http_addr_in_use()) {
                 ret = 1;
                 ecs_warn("http: address '%s:%s' in use, retrying with port %d", 
                     addr_host, addr_port, srv->port + 1);
