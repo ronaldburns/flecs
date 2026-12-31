@@ -56686,6 +56686,31 @@ static void* flecs_meta_cursor_get_ptr(
     }
 }
 
+static void flecs_meta_cursor_shrink_vector(
+    ecs_meta_cursor_t *cursor,
+    ecs_meta_scope_t *scope)
+{
+    /* If scope got moved around, this is a partially assigned vector so don't
+     * shrink it. */
+    if (scope->is_moved_scope || !cursor->scope[0].ptr) {
+        return;
+    }
+
+    ecs_assert(cursor->scope != scope, ECS_INTERNAL_ERROR, NULL);
+    ecs_meta_scope_t *parent = &scope[-1];
+    ecs_vec_t *vec = flecs_meta_cursor_get_ptr(cursor->world, cursor, parent);
+
+    if (vec) {
+        ecs_size_t elem_size = flecs_cursor_get_elem_size(scope);
+        ecs_assert(elem_size > 0, ECS_INTERNAL_ERROR, NULL);
+        ecs_vec_init_if(vec, elem_size);
+
+        ecs_vec_set_count_w_type_info(NULL, vec, elem_size,
+            scope->is_empty_scope ? 0 : parent->elem + 1,
+            scope->ops[0].type_info);
+    }
+}
+
 static int flecs_meta_cursor_push_type(
     const ecs_world_t *world,
     ecs_meta_scope_t *scope,
@@ -57894,24 +57919,7 @@ int ecs_meta_pop(
         next_scope->ops_cur += flecs_ito(int16_t, op->op_count - 1);
 
         if (op->kind == EcsOpPushVector) {
-            /* If scope got moved around, this is a partially assigned vector
-             * so don't shrink it. */
-            if (!scope->is_moved_scope) {
-                ecs_assert(cursor->scope != scope, ECS_INTERNAL_ERROR, NULL);
-                ecs_meta_scope_t *parent = &scope[-1];
-                ecs_vec_t *vec = flecs_meta_cursor_get_ptr(
-                    cursor->world, cursor, parent);
-
-                if (vec) {
-                    ecs_size_t elem_size = flecs_cursor_get_elem_size(scope);
-                    ecs_assert(elem_size > 0, ECS_INTERNAL_ERROR, NULL);
-                    ecs_vec_init_if(vec, elem_size);
-
-                    ecs_vec_set_count_w_type_info(NULL, vec, elem_size,
-                        scope->is_empty_scope ? 0 : parent->elem + 1,
-                        scope->ops[0].type_info);
-                }
-            }
+            flecs_meta_cursor_shrink_vector(cursor, scope);
         }
 
         /* push + op_count should point to the operation after pop */
@@ -57921,6 +57929,12 @@ int ecs_meta_pop(
         op->kind == EcsOpOpaqueArray) 
     {
         next_scope->ops_cur += flecs_ito(int16_t, op->op_count - 1);
+
+        if (op->kind == EcsOpForward && scope->is_collection &&
+            flecs_cursor_get_collection_kind(scope) == EcsOpPushVector)
+        {
+            flecs_meta_cursor_shrink_vector(cursor, scope);
+        }
     } else if (op->kind == EcsOpOpaqueVector) {
         const EcsOpaque *opaque = scope->opaque;
 
