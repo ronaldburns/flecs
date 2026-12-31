@@ -711,6 +711,454 @@ void ChangeDetection_query_change_prefab_term_w_tag(void) {
     ecs_fini(world);
 }
 
+void ChangeDetection_query_changed_after_set_and_move_fixed_src(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ECS_TAG(world, Foo);
+    ECS_TAG(world, Bar);
+    ECS_COMPONENT(world, Position);
+    ecs_add_pair(world, ecs_id(Position), EcsOnInstantiate, EcsInherit);
+
+    ecs_entity_t src = ecs_insert(world, ecs_value(Position, {1, 2}));
+    ecs_entity_t e = ecs_new(world);
+    ecs_add(world, e, Foo);
+
+    ecs_query_t *q = ecs_query(world, {
+        .terms = {
+            { Foo },
+            { ecs_id(Position), .inout = EcsIn, .src.id = src }
+        },
+        .cache_kind = EcsQueryCacheAuto,
+        .flags = EcsQueryDetectChanges
+    });
+    test_assert(q != NULL);
+
+    test_bool(true, ecs_query_changed(q));
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        while (ecs_query_next(&it)) { }
+    }
+
+    test_bool(false, ecs_query_changed(q));
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        while (ecs_query_next(&it)) { }
+    }
+
+    ecs_set(world, src, Position, {3, 4});
+    ecs_add(world, src, Bar);
+
+    test_bool(true, ecs_query_changed(q));
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        while (ecs_query_next(&it)) { }
+    }
+
+    test_bool(false, ecs_query_changed(q));
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        while (ecs_query_next(&it)) { }
+    }
+
+    ecs_set(world, src, Position, {5, 6});
+    ecs_remove(world, src, Bar);
+
+    test_bool(true, ecs_query_changed(q));
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        while (ecs_query_next(&it)) { }
+    }
+
+    test_bool(false, ecs_query_changed(q));
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        while (ecs_query_next(&it)) { }
+    }
+
+    ecs_query_fini(q);
+
+    ecs_fini(world);
+}
+
+void ChangeDetection_query_changed_after_set_and_move_base(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ECS_TAG(world, Foo);
+    ECS_TAG(world, Bar);
+    ECS_COMPONENT(world, Position);
+    ecs_add_pair(world, ecs_id(Position), EcsOnInstantiate, EcsInherit);
+
+    ecs_entity_t src = ecs_insert(world, ecs_value(Position, {1, 2}));
+    ecs_entity_t e = ecs_new_w_pair(world, EcsIsA, src);
+    ecs_add(world, e, Foo);
+
+    ecs_query_t *q = ecs_query(world, {
+        .terms = {
+            { Foo },
+            { ecs_id(Position), .inout = EcsIn }
+        },
+        .cache_kind = EcsQueryCacheAuto,
+        .flags = EcsQueryDetectChanges
+    });
+    test_assert(q != NULL);
+
+    test_bool(true, ecs_query_changed(q));
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        while (ecs_query_next(&it)) { }
+    }
+
+    test_bool(false, ecs_query_changed(q));
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        while (ecs_query_next(&it)) { }
+    }
+
+    ecs_set(world, src, Position, {3, 4});
+    ecs_add(world, src, Bar);
+
+    test_bool(true, ecs_query_changed(q));
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        while (ecs_query_next(&it)) { }
+    }
+
+    test_bool(false, ecs_query_changed(q));
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        while (ecs_query_next(&it)) { }
+    }
+
+    ecs_set(world, src, Position, {5, 6});
+    ecs_remove(world, src, Bar);
+
+    test_bool(true, ecs_query_changed(q));
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        while (ecs_query_next(&it)) { }
+    }
+
+    test_bool(false, ecs_query_changed(q));
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        while (ecs_query_next(&it)) { }
+    }
+
+    ecs_query_fini(q);
+
+    ecs_fini(world);
+}
+
+void ChangeDetection_iter_changed_after_set_and_move_parent(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ECS_TAG(world, Foo);
+    ECS_TAG(world, Bar);
+    ECS_COMPONENT(world, Position);
+    ecs_add_pair(world, ecs_id(Position), EcsOnInstantiate, EcsInherit);
+
+    ecs_entity_t src = ecs_insert(world, ecs_value(Position, {1, 2}));
+    ecs_entity_t e = ecs_new_w_pair(world, EcsChildOf, src);
+    ecs_add(world, e, Foo);
+
+    ecs_query_t *q = ecs_query(world, {
+        .terms = {
+            { Foo },
+            { ecs_id(Position), .inout = EcsIn, .src.id = EcsUp }
+        },
+        .cache_kind = EcsQueryCacheAuto,
+        .flags = EcsQueryDetectChanges
+    });
+    test_assert(q != NULL);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_uint(e, it.entities[0]);
+        test_bool(true, ecs_iter_changed(&it));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_uint(e, it.entities[0]);
+        test_bool(false, ecs_iter_changed(&it));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_set(world, src, Position, {3, 4});
+    ecs_add(world, src, Bar);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_uint(e, it.entities[0]);
+        test_bool(true, ecs_iter_changed(&it));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_uint(e, it.entities[0]);
+        test_bool(false, ecs_iter_changed(&it));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_set(world, src, Position, {5, 6});
+    ecs_remove(world, src, Bar);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_uint(e, it.entities[0]);
+        test_bool(true, ecs_iter_changed(&it));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_uint(e, it.entities[0]);
+        test_bool(false, ecs_iter_changed(&it));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_query_fini(q);
+
+    ecs_fini(world);
+}
+
+void ChangeDetection_iter_changed_after_move_to_recycled_table_parent(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ECS_TAG(world, Foo);
+    ECS_COMPONENT(world, Position);
+    ecs_add_pair(world, ecs_id(Position), EcsOnInstantiate, EcsInherit);
+
+    ecs_entity_t src = ecs_insert(world, ecs_value(Position, {1, 2}));
+    ecs_entity_t tag = ecs_new(world);
+    ecs_add_id(world, src, tag);
+    ecs_entity_t e = ecs_new_w_pair(world, EcsChildOf, src);
+    ecs_add(world, e, Foo);
+
+    ecs_query_t *q = ecs_query(world, {
+        .terms = {
+            { Foo },
+            { ecs_id(Position), .inout = EcsIn, .src.id = EcsUp }
+        },
+        .cache_kind = EcsQueryCacheAuto,
+        .flags = EcsQueryDetectChanges
+    });
+    test_assert(q != NULL);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_uint(e, it.entities[0]);
+        test_bool(true, ecs_iter_changed(&it));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_uint(e, it.entities[0]);
+        test_bool(false, ecs_iter_changed(&it));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_delete(world, tag);
+    ecs_set(world, src, Position, {3, 4});
+    tag = ecs_new(world);
+    ecs_add_id(world, src, tag);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_uint(e, it.entities[0]);
+        test_bool(true, ecs_iter_changed(&it));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_uint(e, it.entities[0]);
+        test_bool(false, ecs_iter_changed(&it));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_query_fini(q);
+
+    ecs_fini(world);
+}
+
+void ChangeDetection_iter_changed_after_move_and_set_and_move_back_base(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ECS_TAG(world, Foo);
+    ECS_TAG(world, Bar);
+    ECS_COMPONENT(world, Position);
+    ecs_add_pair(world, ecs_id(Position), EcsOnInstantiate, EcsInherit);
+
+    ecs_entity_t src = ecs_insert(world, ecs_value(Position, {1, 2}));
+    ecs_entity_t e = ecs_new_w_pair(world, EcsIsA, src);
+    ecs_add(world, e, Foo);
+
+    ecs_query_t *q = ecs_query(world, {
+        .terms = {
+            { Foo },
+            { ecs_id(Position), .inout = EcsIn }
+        },
+        .cache_kind = EcsQueryCacheAuto,
+        .flags = EcsQueryDetectChanges
+    });
+    test_assert(q != NULL);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_uint(e, it.entities[0]);
+        test_bool(true, ecs_iter_changed(&it));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_uint(e, it.entities[0]);
+        test_bool(false, ecs_iter_changed(&it));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_add(world, src, Bar);
+    ecs_set(world, src, Position, {3, 4});
+    ecs_remove(world, src, Bar);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_uint(e, it.entities[0]);
+        test_bool(true, ecs_iter_changed(&it));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_uint(e, it.entities[0]);
+        test_bool(false, ecs_iter_changed(&it));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_add(world, src, Bar);
+    ecs_set(world, src, Position, {5, 6});
+    ecs_remove(world, src, Bar);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_uint(e, it.entities[0]);
+        test_bool(true, ecs_iter_changed(&it));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_uint(e, it.entities[0]);
+        test_bool(false, ecs_iter_changed(&it));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_query_fini(q);
+
+    ecs_fini(world);
+}
+
+void ChangeDetection_iter_changed_after_set_and_move_base(void) {
+    ecs_world_t *world = ecs_mini();
+
+    ECS_TAG(world, Foo);
+    ECS_TAG(world, Bar);
+    ECS_COMPONENT(world, Position);
+    ecs_add_pair(world, ecs_id(Position), EcsOnInstantiate, EcsInherit);
+
+    ecs_entity_t src = ecs_insert(world, ecs_value(Position, {1, 2}));
+    ecs_entity_t e = ecs_new_w_pair(world, EcsIsA, src);
+    ecs_add(world, e, Foo);
+
+    ecs_query_t *q = ecs_query(world, {
+        .terms = {
+            { Foo },
+            { ecs_id(Position), .inout = EcsIn }
+        },
+        .cache_kind = EcsQueryCacheAuto,
+        .flags = EcsQueryDetectChanges
+    });
+    test_assert(q != NULL);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_uint(e, it.entities[0]);
+        test_bool(true, ecs_iter_changed(&it));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_uint(e, it.entities[0]);
+        test_bool(false, ecs_iter_changed(&it));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_set(world, src, Position, {3, 4});
+    ecs_add(world, src, Bar);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_uint(e, it.entities[0]);
+        test_bool(true, ecs_iter_changed(&it));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_uint(e, it.entities[0]);
+        test_bool(false, ecs_iter_changed(&it));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_set(world, src, Position, {5, 6});
+    ecs_remove(world, src, Bar);
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_uint(e, it.entities[0]);
+        test_bool(true, ecs_iter_changed(&it));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    {
+        ecs_iter_t it = ecs_query_iter(world, q);
+        test_bool(true, ecs_query_next(&it));
+        test_uint(e, it.entities[0]);
+        test_bool(false, ecs_iter_changed(&it));
+        test_bool(false, ecs_query_next(&it));
+    }
+
+    ecs_query_fini(q);
+
+    ecs_fini(world);
+}
+
 void ChangeDetection_query_changed_w_or(void) {
     ecs_world_t *world = ecs_mini();
 

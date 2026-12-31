@@ -74,6 +74,17 @@ static void flecs_query_get_column_for_field(
     out->column = tr->column;
 }
 
+/* Get state for a component that is matched on another entity. */
+static int32_t flecs_query_get_src_state(
+    ecs_world_t *world,
+    ecs_table_t *table,
+    int32_t column)
+{
+    int32_t *dirty_state = flecs_table_get_dirty_state(world, table);
+    ecs_assert(dirty_state != NULL, ECS_INTERNAL_ERROR, NULL);
+    return dirty_state[0] + dirty_state[column + 1];
+}
+
 /* Get match monitor. Monitors are used to keep track of whether components 
  * matched by the query in a table have changed. */
 static bool flecs_query_get_match_monitor(
@@ -133,6 +144,9 @@ static bool flecs_query_get_match_monitor(
     }
 
     match->_monitor = monitor;
+    if (!match->_monitor_tables) {
+        match->_monitor_tables = flecs_bcalloc(&cache->arrays);
+    }
 
     impl->pub.flags |= EcsQueryHasChangeDetection;
 
@@ -152,7 +166,7 @@ static bool flecs_query_get_fixed_monitor(
 
     if (!impl->monitor) {
         impl->monitor = flecs_alloc_n(&impl->stage->allocator,
-            int32_t, q->field_count);
+            uint64_t, q->field_count * 2);
         check = false; /* If the monitor is new, initialize it with dirty state */
     }
 
@@ -187,13 +201,15 @@ static bool flecs_query_get_fixed_monitor(
         }
 
         /* Copy/check column dirty state from table */
-        int32_t *dirty_state = flecs_table_get_dirty_state(world, r->table);
-        ecs_assert(dirty_state != NULL, ECS_INTERNAL_ERROR, NULL);
+        uint64_t *monitor = &impl->monitor[field_index * 2];
+        uint64_t table_id = r->table->id, state = flecs_ito(uint64_t,
+            flecs_query_get_src_state(world, r->table, tr->column));
 
         if (!check) {
-            impl->monitor[field_index] = dirty_state[tr->column + 1];
+            monitor[0] = table_id;
+            monitor[1] = state;
         } else {
-            if (impl->monitor[field_index] != dirty_state[tr->column + 1]) {
+            if (monitor[0] != table_id || monitor[1] != state) {
                 return true;
             }
         }
@@ -243,6 +259,12 @@ static bool flecs_query_check_match_monitor_term(
         flecs_query_get_column_for_field(
             &impl->pub, match, field - 1, &cur);
         ecs_assert(cur.column != -1, ECS_INTERNAL_ERROR, NULL);
+
+        if (match->base.columns[field - 1] == -1) {
+            return state != flecs_query_get_src_state(
+                cache->query->stage, cur.table, cur.column) ||
+                match->_monitor_tables[field - 1] != cur.table->id;
+        }
     }
 
     return state != flecs_table_get_dirty_state(
@@ -394,9 +416,9 @@ static bool flecs_query_check_match_monitor(
             continue;
         }
 
-        int32_t *src_dirty_state = flecs_table_get_dirty_state(
-            world, tc.table);
-        if (mon != src_dirty_state[tc.column + 1]) {
+        if (mon != flecs_query_get_src_state(world, tc.table, tc.column) ||
+            match->_monitor_tables[i] != tc.table->id)
+        {
             return true;
         }
     }
@@ -604,6 +626,13 @@ void flecs_query_sync_match_monitor(
 
             /* Query for cache should never point to stage */
             ecs_assert(q->stage == q->world, ECS_INTERNAL_ERROR, NULL);
+
+            if (match->base.columns[field] == -1) {
+                monitor[field + 1] = flecs_query_get_src_state(
+                    q->stage, tc.table, tc.column);
+                match->_monitor_tables[field] = tc.table->id;
+                continue;
+            }
 
             monitor[field + 1] = flecs_table_get_dirty_state(
                 q->stage, tc.table)[tc.column + 1];

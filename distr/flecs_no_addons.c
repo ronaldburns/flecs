@@ -1414,7 +1414,7 @@ struct ecs_query_impl_t {
     /* Misc */
     int32_t tokens_len;           /* Length of tokens buffer */
     char *tokens;                 /* Buffer with string tokens used by terms */
-    int32_t *monitor;             /* Change monitor for fields with fixed src */
+    uint64_t *monitor;            /* Change monitor for fields with fixed src */
     ecs_termset_t dont_fragment_fields; /* Fields with only DontFragment terms */
     bool trivial_iter;
 
@@ -24485,7 +24485,7 @@ static void flecs_query_fini(
         impl->binding_ctx_free(impl->pub.binding_ctx);
     }
 
-    flecs_free_n(a, int32_t, impl->pub.field_count, impl->monitor);
+    flecs_free_n(a, uint64_t, impl->pub.field_count * 2, impl->monitor);
 
     ecs_query_t *q = &impl->pub;
     if (q->flags & EcsQueryValid) {

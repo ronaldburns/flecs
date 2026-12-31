@@ -309,7 +309,7 @@ static void flecs_query_fini(
     flecs_free_n(a, ecs_query_op_t, impl->op_count, impl->ops);
     flecs_free_n(a, ecs_var_id_t, impl->pub.field_count, impl->src_vars);
 #endif
-    flecs_free_n(a, int32_t, impl->pub.field_count, impl->monitor);
+    flecs_free_n(a, uint64_t, impl->pub.field_count * 2, impl->monitor);
 
     ecs_query_t *q = &impl->pub;
     if (q->flags & EcsQueryValid) {

@@ -38,6 +38,7 @@ static void flecs_query_cache_match_elem_fini(
         }
 
         flecs_bfree(&cache->arrays, qm->_monitor);
+        flecs_bfree(&cache->arrays, qm->_monitor_tables);
     }
 }
 

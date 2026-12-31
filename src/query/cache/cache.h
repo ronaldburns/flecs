@@ -38,6 +38,7 @@ struct ecs_query_cache_match_t {
     ecs_entity_t *_sources;           /* Sources of ids. */
     ecs_termset_t _up_fields;         /* Fields that are matched through traversal. */
     int32_t *_monitor;                /* Used to monitor table for changes. */
+    uint64_t *_monitor_tables;        /* Tables of monitored fields with a source. */
     ecs_vec_t *wildcard_matches;      /* Additional matches for table for wildcard queries. */
 };
 

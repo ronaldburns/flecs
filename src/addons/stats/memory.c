@@ -338,6 +338,7 @@ static ecs_size_t flecs_query_cache_match_memory_get(
 
     if (match->_monitor) {
         result += (1 + field_count) * ECS_SIZEOF(int32_t);
+        result += field_count * ECS_SIZEOF(uint64_t);
     }
 
     return result;
@@ -389,7 +390,7 @@ void ecs_query_memory_get(
     }
 
     if (impl->monitor) {
-        result->bytes_misc += field_count * ECS_SIZEOF(int32_t);
+        result->bytes_misc += field_count * 2 * ECS_SIZEOF(uint64_t);
     }
 
     /* Query cache memory */

@@ -2110,6 +2110,12 @@ void ChangeDetection_query_change_parent_term(void);
 void ChangeDetection_query_change_prefab_term(void);
 void ChangeDetection_query_change_parent_term_w_tag(void);
 void ChangeDetection_query_change_prefab_term_w_tag(void);
+void ChangeDetection_query_changed_after_set_and_move_fixed_src(void);
+void ChangeDetection_query_changed_after_set_and_move_base(void);
+void ChangeDetection_iter_changed_after_set_and_move_parent(void);
+void ChangeDetection_iter_changed_after_move_to_recycled_table_parent(void);
+void ChangeDetection_iter_changed_after_move_and_set_and_move_back_base(void);
+void ChangeDetection_iter_changed_after_set_and_move_base(void);
 void ChangeDetection_query_changed_w_or(void);
 void ChangeDetection_query_changed_or(void);
 void ChangeDetection_query_changed_w_singleton(void);
@@ -11555,6 +11561,30 @@ bake_test_case ChangeDetection_testcases[] = {
         ChangeDetection_query_change_prefab_term_w_tag
     },
     {
+        "query_changed_after_set_and_move_fixed_src",
+        ChangeDetection_query_changed_after_set_and_move_fixed_src
+    },
+    {
+        "query_changed_after_set_and_move_base",
+        ChangeDetection_query_changed_after_set_and_move_base
+    },
+    {
+        "iter_changed_after_set_and_move_parent",
+        ChangeDetection_iter_changed_after_set_and_move_parent
+    },
+    {
+        "iter_changed_after_move_to_recycled_table_parent",
+        ChangeDetection_iter_changed_after_move_to_recycled_table_parent
+    },
+    {
+        "iter_changed_after_move_and_set_and_move_back_base",
+        ChangeDetection_iter_changed_after_move_and_set_and_move_back_base
+    },
+    {
+        "iter_changed_after_set_and_move_base",
+        ChangeDetection_iter_changed_after_set_and_move_base
+    },
+    {
         "query_changed_w_or",
         ChangeDetection_query_changed_w_or
     },
@@ -16284,7 +16314,7 @@ static bake_test_suite suites[] = {
         "ChangeDetection",
         NULL,
         NULL,
-        91,
+        97,
         ChangeDetection_testcases
     },
     {
